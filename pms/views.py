@@ -238,9 +238,16 @@ class RoomDetailsView(View):
 
 class RoomsView(View):
     def get(self, request):
+        query = request.GET.get('q', "")
         # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        rooms = Room.objects.select_related("room_type")
+        if query:
+            rooms = rooms.filter(
+                Q(name__icontains=query) |
+                Q(room_type__name__icontains=query)
+            )
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'query': query
         }
         return render(request, "rooms.html", context)
