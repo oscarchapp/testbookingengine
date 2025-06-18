@@ -1,0 +1,107 @@
+{% extends "main.html"%}
+
+{% block content %}
+
+<h1>Editar datos de reserva</h1>
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+{% endif %}
+
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Detalles de la reserva</h5>
+        <div class="row">
+            <div class="col-md-6">
+                <p><strong>Código:</strong> {{booking.code}}</p>
+                <p><strong>Cliente:</strong> {{customer.name}} {{customer.lastname}}</p>
+                <p><strong>Email:</strong> {{customer.email}}</p>
+                <p><strong>Teléfono:</strong> {{customer.phone}}</p>
+                <p><strong>Tipo de habitación:</strong> {{tipo_habitacion}}</p>
+                <p><strong>Huéspedes:</strong> {{huespedes}}</p>
+            </div>
+            <div class="col-md-6">
+                <p><strong>Check-in:</strong> {{checkin}}</p>
+                <p><strong>Check-out:</strong> {{checkout}}</p>
+                <p><strong>Días de estadía:</strong> {{dias}}</p>
+                <p><strong>Estado:</strong> {{booking.state}}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form action="" method="get" class="mb-3">
+    <div class="row">
+        <div class="col-md-4">
+            <label for="id_checkin"><strong>Check-in:</strong></label>
+            <input type="date" name="checkin" id="id_checkin" value="{{ checkin }}" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label for="id_checkout"><strong>Check-out:</strong></label>
+            <input type="date" name="checkout" id="id_checkout" value="{{ checkout }}" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label for="id_guests"><strong>Huéspedes:</strong></label>
+            <input type="number" name="guests" id="id_guests" min="1" max="4" value="{{ huespedes }}" class="form-control" required />
+        </div>
+    </div>
+    <button class="btn btn-info mt-2" type="submit">Buscar disponibilidad</button>
+</form>
+
+{% if mostrar_resultados and total_rooms %}
+<h2>Habitaciones disponibles</h2>
+<div id="rooms-accordion" class="mb-4">
+    {% for room in total_rooms %}
+    <div class="card mb-3">
+        <div id="room-type-{{room.room_type}}-container" class="card-header">
+            <div class="col h5"><span>Habitación: </span><span>{{room.room_type__name}}</span></div>
+            <div class="col"><span>Disponibles: </span><span>{{room.total}}</span></div>
+            <a class="btn btn-link" data-bs-toggle="collapse" href="#collapse-room-{{room.room_type}}">Seleccionar habitaciones disponibles</a>
+        </div>
+        <div id="collapse-room-{{room.room_type}}" class="card-body collapse" data-bs-parent="#rooms-accordion">
+            <div class="card-body">
+                {% for detail in rooms %}
+                    {% if room.room_type == detail.room_type.id %}
+                    <div class="card card-body row mb-2 hover-card bg-tr-250">
+                        <div class="row">{{detail.name}}</div>
+                        <div class="row">
+                            <div class="col">
+                                Tipo de habitación: {{detail.room_type}}
+                            </div>
+                            <div class="col">
+                                Capacidad: {{detail.room_type.max_guests}} persona/s
+                            </div>
+                            <div class="col">
+                                Precio por noche: € {{detail.room_type.price}}
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col">
+                                Precio total: € {{detail.total}} x {{data.total_days}} día/s
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col">
+                                <form action="" method="post" style="display:inline;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="booking-room" value="{{detail.id}}" />
+                                    <input type="hidden" name="booking-checkin" value="{{query.checkin}}" />
+                                    <input type="hidden" name="booking-checkout" value="{{query.checkout}}" />
+                                    <input type="hidden" name="booking-guests" value="{{query.guests}}" />
+                                    <button class="btn btn-outline-primary btn-sm" type="submit">Elegir esta habitación</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock content%}

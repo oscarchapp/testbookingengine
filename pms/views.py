@@ -8,6 +8,9 @@ from .form_dates import Ymd
 from .forms import *
 from .models import Room
 from .reservation_code import generate
+from django.http import QueryDict
+from django.contrib import messages
+from django.utils.dateparse import parse_date
 
 
 class BookingSearchView(View):
@@ -171,8 +174,139 @@ class EditBookingView(View):
         customer_form = CustomerForm(request.POST, prefix="customer", instance=booking.customer)
         if customer_form.is_valid():
             customer_form.save()
-            return redirect("/")
+            return redirect("/")      
 
+class EditBookingReservationView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        booking_form = BookingForm(prefix="booking", instance=booking)
+        customer_form = CustomerForm(prefix="customer", instance=booking.customer)
+
+        checkin = request.GET.get('checkin') or booking.checkin.strftime('%Y-%m-%d')
+        checkout = request.GET.get('checkout') or booking.checkout.strftime('%Y-%m-%d')
+        guests = request.GET.get('guests') or booking.guests
+
+        mostrar_resultados = 'checkin' in request.GET and 'checkout' in request.GET and 'guests' in request.GET
+
+        total_dias = 0
+        rooms = []
+        total_rooms = []
+        data = {}
+        url_query = ''
+
+        if mostrar_resultados:
+            dias = Ymd.Ymd(checkin)
+            dias2 = Ymd.Ymd(checkout)
+            total_dias = max(dias2 - dias, 0)
+
+            filters = {'room_type__max_guests__gte': guests}
+            exclude = {
+                'booking__checkin__lt': checkout,
+                'booking__checkout__gt': checkin,
+                'booking__state__exact': "NEW"
+            }
+
+            rooms = Room.objects.filter(**filters).exclude(**exclude).annotate(
+                total=total_dias * F('room_type__price')
+            ).order_by("room_type__max_guests", "name")
+
+            total_rooms = Room.objects.filter(**filters).exclude(**exclude).values(
+                "room_type__name", "room_type"
+            ).annotate(total=Count('room_type')).order_by("room_type__max_guests")
+
+            data = {'total_days': total_dias}
+            url_query = QueryDict(mutable=True)
+            url_query.update({'checkin': checkin, 'checkout': checkout, 'guests': guests})
+            url_query = url_query.urlencode()
+
+        tipo_habitacion = booking.room.room_type.name if booking.room and booking.room.room_type else ''
+
+        context = {
+            'booking_form': booking_form,
+            'customer_form': customer_form,
+            'booking': booking,
+            'dias': total_dias,
+            'checkin': checkin,
+            'checkout': checkout,
+            'huespedes': guests,
+            'tipo_habitacion': tipo_habitacion,
+            'customer': booking.customer,
+            'mostrar_resultados': mostrar_resultados
+        }
+
+        if mostrar_resultados:
+            context.update({
+                'rooms': rooms,
+                'total_rooms': total_rooms,
+                'query': {'checkin': checkin, 'checkout': checkout, 'guests': guests},
+                'url_query': url_query,
+                'data': data
+            })
+
+        return render(request, "edit_booking_reservation.html", context)
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        try:
+            booking = Booking.objects.get(id=pk)
+        except Booking.DoesNotExist:
+            messages.error(request, "Reserva no encontrada.")
+            return redirect('edit_booking_reservation', pk=pk)
+
+        new_room_id = request.POST.get('booking-room')
+        if not new_room_id:
+            messages.error(request, "No se seleccionó ninguna habitación.")
+            return redirect('edit_booking_reservation', pk=pk)
+
+        # Validar que la habitación exista
+        try:
+            new_room = Room.objects.get(id=new_room_id)
+        except Room.DoesNotExist:
+            messages.error(request, "La habitación seleccionada no existe.")
+            return redirect('edit_booking_reservation', pk=pk)
+
+        # Validar fechas
+        checkin_str = request.POST.get('booking-checkin')
+        checkout_str = request.POST.get('booking-checkout')
+        checkin = parse_date(checkin_str)
+        checkout = parse_date(checkout_str)
+
+        if not checkin or not checkout or checkin >= checkout:
+            messages.error(request, "Fechas inválidas.")
+            return redirect('edit_booking_reservation', pk=pk)
+
+        # Validar número de huéspedes
+        try:
+            guests = int(request.POST.get('booking-guests'))
+            if guests < 1 or guests > 4:
+                raise ValueError
+        except (TypeError, ValueError):
+            messages.error(request, "Número de huéspedes inválido.")
+            return redirect('edit_booking_reservation', pk=pk)
+
+        overlapping = Booking.objects.filter(
+            room=new_room,
+            state="NEW",
+            checkin__lt=checkout,
+            checkout__gt=checkin
+        ).exclude(pk=booking.pk)
+
+        if overlapping.exists():
+            messages.error(request, "La habitación seleccionada no está disponible en esas fechas.")
+            return redirect('edit_booking_reservation', pk=pk)
+
+        booking.room = new_room
+        booking.checkin = checkin
+        booking.checkout = checkout
+        booking.guests = guests
+
+        total_dias = (checkout - checkin).days
+        booking.total = total_dias * new_room.room_type.price
+
+        booking.save()
+
+        messages.success(request, "Reserva actualizada correctamente.")
+        return redirect('home')
 
 class DashboardView(View):
     def get(self, request):
