@@ -244,3 +244,39 @@ class RoomsView(View):
             'rooms': rooms
         }
         return render(request, "rooms.html", context)
+
+
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        context = {
+            'booking': booking
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    def post(self, request, pk):
+        from datetime import datetime
+        booking = Booking.objects.get(id=pk)
+        checkin = request.POST.get('checkin')
+        checkout = request.POST.get('checkout')
+        checkin_date = datetime.strptime(checkin, "%Y-%m-%d").date()
+        checkout_date = datetime.strptime(checkout, "%Y-%m-%d").date()
+
+        overlapping_bookings = Booking.objects.filter(
+            room=booking.room,
+            state="NEW",
+            checkin__lt=checkout_date,
+            checkout__gt=checkin_date
+        ).exclude(id=pk)
+
+        if overlapping_bookings.exists():
+            return render(request, "edit_booking_dates.html", {
+                'booking': booking,
+                'error': "No hay disponibilidad para las fechas seleccionadas"
+            })
+
+        booking.checkin = checkin_date
+        booking.checkout = checkout_date
+        booking.save()
+
+        return redirect("/")

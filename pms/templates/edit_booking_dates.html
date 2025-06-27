@@ -1,0 +1,35 @@
+{% extends "main.html" %} {% block content %}
+<h1>Editar fechas de la reserva</h1>
+<form method="POST">
+  {% csrf_token %} {% if error %}
+  <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+  <div class="row">
+    <div class="col-md-2"><label for="checkin">Fecha de entrada</label></div>
+    <div class="col-md">
+      <input
+        type="date"
+        id="checkin"
+        name="checkin"
+        value="{{ booking.checkin }}"
+      />
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-md-2"><label for="checkout">Fecha de salida</label></div>
+    <div class="col-md">
+      <input
+        type="date"
+        id="checkout"
+        name="checkout"
+        value="{{ booking.checkout }}"
+      />
+    </div>
+  </div>
+  <div class="row mt-3">
+    <div class="col-md-auto">
+      <button class="btn btn-primary" type="submit">Guardar</button>
+    </div>
+  </div>
+</form>
+{% endblock content %}
