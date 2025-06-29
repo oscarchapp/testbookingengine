@@ -1,13 +1,16 @@
 from django.db import models
-
+from django.core.validators import RegexValidator
 
 # Create your models here.
-
 class Customer(models.Model):
+    phone_regex = RegexValidator(
+        regex=r'^\+?34?\d{9,15}$',
+        message="The phone number must be entered in the format: '+349999999'. Up to 15 digits allowed."
+    )
+    
     name = models.CharField(max_length=200)
     email = models.EmailField()
-    phone = models.CharField(max_length=50)  # TODO:ADD REGEX FOR PHONE VALIDATION
-
+    phone = models.CharField(max_length=50, blank=True, validators=[phone_regex])
     def __str__(self):
         return self.name
 

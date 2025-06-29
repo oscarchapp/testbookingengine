@@ -237,10 +237,25 @@ class RoomDetailsView(View):
 
 
 class RoomsView(View):
-    def get(self, request):
-        # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+    template = "rooms.html"
+    
+    def render_rooms(self, request, rooms, search_query="", error=""):
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'search_query': search_query,
+            'error': error
         }
-        return render(request, "rooms.html", context)
+        return render(request, self.template, context)
+    
+    
+    
+    def get(self, request):
+        room_name = request.GET.get('room_name', '').strip()
+        if room_name:
+            rooms = Room.objects.filter(name__icontains=room_name).values("name", "room_type__name", "id")
+            error = "" if rooms else "No rooms found with that name."
+        else:
+            rooms = Room.objects.all().values("name", "room_type__name", "id")
+            error = ""
+
+        return self.render_rooms(request, rooms, search_query=room_name, error=error)
