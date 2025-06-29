@@ -1,3 +1,5 @@
+from datetime import date, time, datetime
+
 from django.db.models import F, Q, Count, Sum
 from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
@@ -6,7 +8,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 
 from .form_dates import Ymd
 from .forms import *
-from .models import Room
+from .models import Room, Booking
 from .reservation_code import generate
 
 
@@ -176,52 +178,68 @@ class EditBookingView(View):
 
 class DashboardView(View):
     def get(self, request):
-        from datetime import date, time, datetime
         today = date.today()
-
-        # get bookings created today
-        today_min = datetime.combine(today, time.min)
-        today_max = datetime.combine(today, time.max)
-        today_range = (today_min, today_max)
-        new_bookings = (Booking.objects
-                        .filter(created__range=today_range)
-                        .values("id")
-                        ).count()
-
-        # get incoming guests
-        incoming = (Booking.objects
-                    .filter(checkin=today)
-                    .exclude(state="DEL")
-                    .values("id")
-                    ).count()
-
-        # get outcoming guests
-        outcoming = (Booking.objects
-                     .filter(checkout=today)
-                     .exclude(state="DEL")
-                     .values("id")
-                     ).count()
-
-        # get outcoming guests
-        invoiced = (Booking.objects
-                    .filter(created__range=today_range)
-                    .exclude(state="DEL")
-                    .aggregate(Sum('total'))
-                    )
-
+        
         # preparing context data
         dashboard = {
-            'new_bookings': new_bookings,
-            'incoming_guests': incoming,
-            'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'new_bookings': self.new_bookings(today),
+            'incoming_guests': self.incoming_guests(today),
+            'outcoming_guests': self.outcoming_guests(today),
+            'invoiced': self.invoiced(today),
+            'percentage_occupation': self.percentage_occupation(today)
         }
-
         context = {
             'dashboard': dashboard
         }
         return render(request, "dashboard.html", context)
+    
+    
+    def today_range(self, today):
+        today_min = datetime.combine(today, time.min)
+        today_max = datetime.combine(today, time.max)
+        return (today_min, today_max)
+    
+    def new_bookings(self, today):
+        return (Booking.objects
+                        .filter(created__range=self.today_range(today))
+                        .values("id")
+                        ).count()
+    
+    
+    def incoming_guests(self, today):
+        return (Booking.objects
+                    .filter(checkin=today)
+                    .exclude(state="DEL")
+                    .values("id")
+                    ).count()
+    
+    
+    def outcoming_guests(self, today):
+        return (Booking.objects
+                        .filter(checkout=today)
+                        .exclude(state="DEL")
+                        .values("id")
+                        ).count()
+    
+    
+    def invoiced(self, today):
+        return (Booking.objects
+                    .filter(created__range=self.today_range(today))
+                    .exclude(state="DEL")
+                    .aggregate(Sum('total'))
+                    )
+
+    def percentage_occupation(self, today):
+        total_rooms = Room.objects.count()
+        if total_rooms == 0:
+            return 0
+        occupied_rooms = (Booking.objects
+                            .filter(checkin__lte=today, checkout__gte=today)
+                            .exclude(state="DEL")
+                            .values("room")
+                            .distinct()
+                            ).count()
+        return (occupied_rooms / total_rooms) * 100
 
 
 class RoomDetailsView(View):
