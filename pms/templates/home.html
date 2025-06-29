@@ -2,6 +2,14 @@
 
 {% block content %}
 
+{% if messages %}
+    <div class="alert alert-success" role="alert">
+        {% for message in messages %}
+            {{ message }}
+        {% endfor %}
+    </div>
+{% endif %}
+
 <h1>Home</h1>
     {% if filter %}
     <h3>Resultados de la búsqueda</h3>
@@ -64,14 +72,15 @@
             </div>
             <div class="row">
                 <div class="col">
-
                     <a href="{% url 'edit_booking' pk=booking.id%} " >Editar datos de contacto</a>
                 </div>
                 <div class="col">
-
+                    {% if booking.state != "DEL" %}
+                    <i class="bi bi-calendar-date"> </i>
+                    <a href="{% url 'edit_booking_date' pk=booking.id%}" >Editar fecha de reserva</a>
+                    {% endif %}
                 </div>
                 <div class="col">
-
                     {% if booking.state != "DEL" %}
                     <a href="{% url 'delete_booking' pk=booking.id%} " >Cancelar reserva</a>
                     {% endif %}

@@ -3,7 +3,8 @@ from django.urls import reverse
 from django.core.exceptions import ValidationError
 from unittest.mock import patch
 
-from models import Customer, Room, RoomType
+from datetime import date, timedelta
+from .models import Booking, Room, Customer, Room_type
 
 
 # Create your tests here.
@@ -50,7 +51,7 @@ class CustomerModelTest(TestCase):
 class RoomsViewTest(TestCase):            
     
     def setUp(self):
-        self.room_type = RoomType.objects.create(name="Suite")
+        self.room_type = Room_type.objects.create(name="Suite")
         Room.objects.create(name="Room 1.1", room_type=self.room_type)
         Room.objects.create(name="Room 2.1", room_type=self.room_type)
 
@@ -101,4 +102,75 @@ class WidgetsTest(TestCase):
 
 
 
+class EditBookingDateViewTest(TestCase):
+    def setUp(self):
+        self.room = Room.objects.create(name="Deluxe", description="Room with view")
+        self.customer = Customer.objects.create(name="Juan", email="juan@mail.com")
+
+        self.booking = Booking.objects.create(
+            checkin=date.today(),
+            checkout=date.today() + timedelta(days=2),
+            room=self.room,
+            guests=2,
+            customer=self.customer,
+            total=200.0,
+            code="ABC123"
+        )
+
+        # Otra reserva para validar disponibilidad
+        self.other_booking = Booking.objects.create(
+            checkin=date.today() + timedelta(days=5),
+            checkout=date.today() + timedelta(days=7),
+            room=self.room,
+            guests=2,
+            customer=self.customer,
+            total=200.0,
+            code="XYZ456"
+        )
+
+        self.url = reverse("edit_booking_date", args=[self.booking.id])
+
+    def test_get_edit_booking_date(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Editar fecha de reserva")
+        self.assertIn("edit_booking_date_form", response.context)
+        self.assertEqual(response.context["total_days"], 2)
+
+    def test_post_edit_booking_valid_dates(self):
+        new_checkin = date.today() + timedelta(days=10)
+        new_checkout = date.today() + timedelta(days=13)
+
+        response = self.client.post(self.url, {
+            "booking-checkin": new_checkin,
+            "booking-checkout": new_checkout
+        })
+
+        # Redirige al home
+        self.assertEqual(response.status_code, 302)
+
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.checkin, new_checkin)
+        self.assertEqual(self.booking.checkout, new_checkout)
+
+    def test_post_edit_booking_conflicting_dates(self):
+        # Intenta cambiar las fechas a un rango que se cruza con other_booking
+        new_checkin = self.other_booking.checkin
+        new_checkout = self.other_booking.checkout
+
+        response = self.client.post(self.url, {
+            "booking-checkin": new_checkin,
+            "booking-checkout": new_checkout
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No hay disponibilidad para las fechas seleccionadas")
+
+        # Las fechas no deberían haber cambiado
+        self.booking.refresh_from_db()
+        self.assertNotEqual(self.booking.checkin, new_checkin)
+
+    def test_edit_booking_not_found(self):
+        response = self.client.get(reverse("edit_booking_date", args=[9999]))
+        self.assertEqual(response.status_code, 302)
 

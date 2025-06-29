@@ -34,8 +34,7 @@ class BookingForm(ModelForm):
     class Meta:
         model = Booking
         fields = "__all__"
-        labels = {
-        }
+        labels = {}
         widgets = {
             'checkin': forms.HiddenInput(),
             'checkout': forms.HiddenInput(),
@@ -47,8 +46,7 @@ class BookingFormExcluded(ModelForm):
     class Meta:
         model = Booking
         exclude = ["customer", "room", "code"]
-        labels = {
-        }
+        labels = {}
         widgets = {
             'checkin': forms.HiddenInput(),
             'checkout': forms.HiddenInput(),
@@ -56,3 +54,8 @@ class BookingFormExcluded(ModelForm):
             'total': forms.HiddenInput(),
             'state': forms.HiddenInput(),
         }
+
+
+class EditBookingDateForm(RoomSearchForm):
+    class Meta(RoomSearchForm.Meta):
+        fields = ['checkin', 'checkout']

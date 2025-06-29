@@ -5,6 +5,7 @@ from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.contrib import messages
 
 from .form_dates import Ymd
 from .forms import *
@@ -174,6 +175,67 @@ class EditBookingView(View):
         if customer_form.is_valid():
             customer_form.save()
             return redirect("/")
+
+
+class EditBookingDateView(View):
+    template = "edit_booking_date.html"
+    
+    def get(self, request, pk):
+        try:
+            booking = Booking.objects.get(id=pk)
+        except Booking.DoesNotExist:
+            messages.error(request, "Booking not found.")
+            return redirect('/')
+        
+        total_days = (booking.checkout - booking.checkin).days
+        edit_booking_date_form = EditBookingDateForm(prefix="booking", instance=booking)
+        context = {
+            'booking': booking,
+            'edit_booking_date_form': edit_booking_date_form,
+            'edit': True,
+            'total_days': total_days
+        }
+        return render(request, self.template, context)
+
+    def post(self, request, pk):
+        try:
+            booking = Booking.objects.get(id=pk)
+        except Booking.DoesNotExist:
+            messages.error(request, "Booking not found.")
+            return redirect('/')
+        
+        error = ""
+        success = ""
+        edit_booking_date_form = EditBookingDateForm(request.POST, prefix="booking", instance=booking)
+        if edit_booking_date_form.is_valid():
+            # update booking dates
+            checkin = edit_booking_date_form.cleaned_data['checkin']
+            checkout = edit_booking_date_form.cleaned_data['checkout']
+            room_id = booking.room.id if booking.room else None
+
+            if not self.isAvailable(room_id, checkin, checkout, booking):
+                total_days = (booking.checkout - booking.checkin).days
+                error = "No hay disponibilidad para las fechas seleccionadas."
+                context = {
+                    'booking': booking,
+                    'edit_booking_date_form': edit_booking_date_form,
+                    'edit': True,
+                    'error': error,
+                    'total_days': total_days
+                }
+                return render(request, self.template, context)
+            
+            success = "Fecha de reserva actualizada correctamente."
+            edit_booking_date_form.save()
+            messages.success(request, success)
+            return redirect('/')
+
+    def isAvailable(self, room_id, checkin, checkout, current_booking=None):
+        bookings = Booking.objects.filter(
+            Q(room=room_id), 
+            Q(checkin__gte=checkin, checkout__lte=checkout)
+        ).exclude(id=current_booking.id)
+        return not bookings.exists()
 
 
 class DashboardView(View):
