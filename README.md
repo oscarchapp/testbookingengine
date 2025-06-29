@@ -29,6 +29,12 @@ To deploy this project locally run
     docker compose -f docker-compose.yml up
 ```
 
+To execute tests with docker use 
+
+```bash
+    docker exec -it <containter_id> python manage.py test
+```
+
 ### Using Virtualenv
 
 ```bash

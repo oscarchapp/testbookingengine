@@ -2,6 +2,16 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
+<div class="row card mt-3 mb-3 hover-card bg-tr-250">
+    <h3>Filtros</h3>
+    <form action="{% url 'rooms'%}" method="GET" class="d-flex">
+        <input class="form-control me-2" type="search" name="name" placeholder="Nombre o Localizador" value="{{ request.GET.name }}" required>
+        <button class="btn btn-outline-dark" type="submit">Buscar </button>
+        {% if request.GET.name %}
+            <a href="{% url 'rooms' %}" class="btn btn-outline-secondary">Limpiar</a>
+        {% endif %}
+    </form>
+</div>
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
@@ -15,5 +25,7 @@
     </div>
     
 </div>
+{% empty %}
+<p>No se encontraron habitaciones.</p>
 {% endfor %}
 {% endblock content%}

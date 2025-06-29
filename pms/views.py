@@ -238,8 +238,13 @@ class RoomDetailsView(View):
 
 class RoomsView(View):
     def get(self, request):
+        filter_name = request.GET.get("name", "")
         # renders a list of rooms
         rooms = Room.objects.all().values("name", "room_type__name", "id")
+        
+        if filter_name:
+            rooms = rooms.filter(name__icontains=filter_name.strip())
+            
         context = {
             'rooms': rooms
         }
