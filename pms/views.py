@@ -209,13 +209,24 @@ class DashboardView(View):
                     .aggregate(Sum('total'))
                     )
 
+        total_rooms = Room.objects.count() or 1
+
+        occupied_rooms = (
+            Booking.objects.filter(checkin__lte=today, checkout__gte=today)
+            .exclude(state="DEL")
+            .values("room")
+            .distinct()
+        ).count()
+        
+        occupation_average = (occupied_rooms / total_rooms) * 100
+
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupation_average': round(occupation_average, 2)
         }
 
         context = {
