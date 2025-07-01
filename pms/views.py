@@ -1,5 +1,6 @@
 from django.db.models import F, Q, Count, Sum
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -172,6 +173,49 @@ class EditBookingView(View):
         if customer_form.is_valid():
             customer_form.save()
             return redirect("/")
+
+
+class EditBookingDetailView(View):
+    
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking, id=pk)
+        booking_detail_form = EditBookingDetailForm(prefix="booking", instance=booking)
+        context = {
+            'form': booking_detail_form,
+            'booking': booking
+        }
+        
+        return render(request, "edit_booking_detail.html", context)
+    
+    def post(self, request, pk):
+        booking = get_object_or_404(Booking, id=pk)
+        booking_detail_form = EditBookingDetailForm(request.POST, prefix="booking", instance=booking)
+        
+        context = {
+            'form': booking_detail_form,
+            'booking': booking
+        }
+        
+        if booking_detail_form.is_valid():
+            try:
+                new_checkin = booking_detail_form.cleaned_data['checkin']
+                new_checkout = booking_detail_form.cleaned_data['checkout']
+                
+                num_days = (new_checkout - new_checkin).days
+                room_daily_rate = booking.room.room_type.price
+                new_total_price = num_days * room_daily_rate
+                
+                booking.total = new_total_price
+                
+                booking_detail_form.save()
+                messages.success(request, 'La reserva se ha actualizado correctamente')
+                return redirect('/')
+            except Exception as e:
+                messages.error(request, f'No se ha podido actualizar correctamente la reserva. Error: {e}')
+                return render(request, "edit_booking_detail.html", context)
+        else:
+            messages.error(request, 'Error al actualizar la reserva. Por favor, revisa las fechas y la disponibilidad.')
+            return render(request, "edit_booking_detail.html", context)
 
 
 class DashboardView(View):

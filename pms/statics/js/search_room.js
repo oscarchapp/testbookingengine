@@ -5,15 +5,28 @@ Date.prototype.addDays = function (days) {
 };
 
 function onDateUpdate() {
-  const date1 = new Date(document.querySelector("#id_checkin").value);
-  const date2 = new Date(document.querySelector("#id_checkout").value);
-  document.querySelector("#total-days").innerHTML =
-    (date2.getTime() - date1.getTime()) / (1000 * 3600 * 24);
+  const checkinValue = document.querySelector("#id_checkin").value;
+  const checkoutValue = document.querySelector("#id_checkout").value;
+  const totalDaysElem = document.querySelector("#total-days");
+
+  if (checkinValue && checkoutValue) {
+    const date1 = new Date(checkinValue);
+    const date2 = new Date(checkoutValue);
+    totalDaysElem.innerHTML =
+      (date2.getTime() - date1.getTime()) / (1000 * 3600 * 24);
+  } else {
+    totalDaysElem.innerHTML = "";
+  }
 }
+
+onDateUpdate()
 
 document.querySelector("#id_checkout").addEventListener("change", (e) => {
   onDateUpdate();
-  document.querySelector("#id_guests").focus();
+  const guestsInput = document.querySelector("#id_guests");
+  if (guestsInput) {
+    guestsInput.focus();
+  }
 });
 document.querySelector("#id_checkin").addEventListener("change", (e) => {
   const checkout = document.querySelector("#id_checkout");
