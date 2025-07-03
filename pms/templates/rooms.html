@@ -2,18 +2,30 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
+
+<!-- Search Form -->
+<form method="get" class="room-search-form" role="search">
+    <div class="search-bar">
+        <input type="text" name="search" placeholder="Buscar habitación por nombre" value="{{ search_query }}"
+            class="search-input" aria-label="Buscar habitación">
+        <button class="button-search" type="submit">Buscar</button>
+    </div>
+</form>
+
+<!-- Room list -->
+{% for room in rooms %}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
+        <div>
+            {{ room.name }} ({{ room.room_type__name }})
         </div>
         <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+            <a href="{% url 'room_details' pk=room.id %}">Ver detalles</a>
         </div>
-        
     </div>
-    
 </div>
+{% empty %}
+<p>No se encontraron habitaciones que coincidan con el filtro.</p>
 {% endfor %}
-{% endblock content%}
+
+{% endblock content %}

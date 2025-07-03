@@ -1,41 +1,73 @@
-body{
-    padding-top: 4em
+body {
+  padding-top: 4em;
 }
 
-
-
-.bg-tr-250, .bg-tr-250:hover{
-
-    -webkit-transition: background-color 250ms linear;
-    -ms-transition: background-color 250ms linear;
-    transition: background-color 250ms linear;
+.bg-tr-250,
+.bg-tr-250:hover {
+  -webkit-transition: background-color 250ms linear;
+  -ms-transition: background-color 250ms linear;
+  transition: background-color 250ms linear;
 }
-.hover-card:hover{
-    background: #f0f0f0;
+.hover-card:hover {
+  background: #f0f0f0;
 }
 
-.tag{
-    padding: 0.3em;
-    margin: 1em 0.5em 1em 0.5em;
-    border-radius: 0.3em;
+.tag {
+  padding: 0.3em;
+  margin: 1em 0.5em 1em 0.5em;
+  border-radius: 0.3em;
 }
-.tag-red{
-
-    background: #ff7a7a;
-    color: white;
+.tag-red {
+  background: #ff7a7a;
+  color: white;
 }
 .tag-green {
-    background: #01a901;
-    color: white;
+  background: #01a901;
+  color: white;
 }
-.card-customization{
-    width: 250px;
-    height: 200px;
+.card-customization {
+  width: 250px;
+  height: 200px;
 }
-.dashboard-value{
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    height: 100%;
-    align-items: center;
+.dashboard-value {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  height: 100%;
+  align-items: center;
+}
+
+/*Styles form*/
+
+.room-search-form {
+  margin-bottom: 2rem;
+  display: Flex;
+  justify-content: center;
+}
+.search-bar {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 500px;
+}
+.search-input {
+  flex: 1;
+  padding: 0.5rem 1.2rem;
+  border-radius: 0.5rem;
+  transition: background-color 0.3s ease;
+}
+
+.search-btn:hover {
+  background-color: #0056b3;
+}
+.button-search{
+  background-color: #0056b3;
+  border: none;
+  border-radius: 0.5rem;
+  color: aliceblue;
+  width: 20%;
+  max-width: 500px;
+
+
+
 }

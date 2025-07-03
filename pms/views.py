@@ -235,12 +235,19 @@ class RoomDetailsView(View):
         print(context)
         return render(request, "room_detail.html", context)
 
-
+# Cambio filtro habitaciones 
 class RoomsView(View):
     def get(self, request):
-        # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        search_query = request.GET.get('search', '')
+
+        if search_query:
+            rooms = Room.objects.filter(name__icontains=search_query).values("name", "room_type__name", "id")
+        else:
+            rooms = Room.objects.all().values("name", "room_type__name", "id")
+            
         context = {
-            'rooms': rooms
-        }
+            'rooms' : rooms,
+            'search_query': search_query
+            }  
+
         return render(request, "rooms.html", context)
