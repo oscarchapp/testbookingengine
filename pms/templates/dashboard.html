@@ -1,26 +1,60 @@
 {% extends "main.html"%}
 
 {% block content %}
-<h1>Dashboard</h1>
-<div class="card">
-    <h5 class="card-header">Hoy</h5>
-    <div class="d-flex justify-content-evenly pt-5 pb-5">
-        <div class="card text-white p-3 card-customization" style="background-color: #1000ff;">
-            <h5 class="small">Reservas hechas</h5>
-            <h1 class="dashboard-value">{{dashboard.new_bookings}}</h1>
-        </div>
-        <div class="card text-white p-3 card-customization" style="background-color: #00ab74;">
-            <h5 class="small">Huéspedes ingresando</h5>
-            <h1 class="dashboard-value">{{dashboard.incoming_guests}}</h1>
-        </div>
-        <div class="card text-white p-3 card-customization" style="background-color: #eeb258;">
-            <h5 class="small">Huéspedes saliendo</h5>
-            <h1 class="dashboard-value">{{dashboard.outcoming_guests}}</h1>
-        </div>
+<div class="row">
+    <div class="col-12">
+        <h1 class="m-0">Dashboard</h1>
+    </div>
+</div>
 
-        <div class="card text-white p-3 card-customization" style="background-color: #ff7f7f;">
-            <h5 class="small">Total facturado</h5>
-            <h1 class="dashboard-value">€ {% if dashboard.invoiced.total__sum == None %}0.00{% endif %} {{dashboard.invoiced.total__sum|floatformat:2}}</h1>
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <h5 class="card-header">Hoy</h5>
+            <div class="card-body pt-0">
+                <div class="row d-flex justify-content-center">
+                    <div class="col-12 col-sm-6 col-md-4 mt-3">
+                        <div class="card text-white card-customization" style="background-color: #1000ff;">
+                            <div class="card-body">
+                                <h5 class="small">Reservas hechas</h5>
+                                <h1 class="dashboard-value">{{dashboard.new_bookings}}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 mt-3">
+                        <div class="card text-white card-customization" style="background-color: #00ab74;">
+                            <div class="card-body">
+                                <h5 class="small">Huéspedes ingresando</h5>
+                                <h1 class="dashboard-value">{{dashboard.incoming_guests}}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 mt-3">
+                        <div class="card text-white card-customization" style="background-color: #eeb258;">
+                            <div class="card-body">
+                                <h5 class="small">Huéspedes saliendo</h5>
+                                <h1 class="dashboard-value">{{dashboard.outcoming_guests}}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 mt-3">
+                        <div class="card text-white card-customization" style="background-color: #ff7f7f;">
+                            <div class="card-body">
+                                <h5 class="small">Total facturado</h5>
+                                <h1 class="dashboard-value">€ {% if dashboard.invoiced.total__sum == None %}0.00{% endif %} {{dashboard.invoiced.total__sum|floatformat:2}}</h1>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4 mt-3">
+                        <div class="card text-white card-customization" style="background-color: #80deea;">
+                            <div class="card-body">
+                                <h5 class="small">% ocupación</h5>
+                                <h1 class="dashboard-value">{{dashboard.occupancy}}%</h1>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </div>

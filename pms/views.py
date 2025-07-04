@@ -1,13 +1,18 @@
+# Imports
 from django.db.models import F, Q, Count, Sum
 from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
+from datetime import date, time, datetime
 
+# Utils
 from .form_dates import Ymd
 from .forms import *
-from .models import Room
 from .reservation_code import generate
+
+# Models
+from .models import Room
 
 
 class BookingSearchView(View):
@@ -176,13 +181,14 @@ class EditBookingView(View):
 
 class DashboardView(View):
     def get(self, request):
-        from datetime import date, time, datetime
+        context = {}
         today = date.today()
 
         # get bookings created today
         today_min = datetime.combine(today, time.min)
         today_max = datetime.combine(today, time.max)
         today_range = (today_min, today_max)
+        
         new_bookings = (Booking.objects
                         .filter(created__range=today_range)
                         .values("id")
@@ -208,19 +214,20 @@ class DashboardView(View):
                     .exclude(state="DEL")
                     .aggregate(Sum('total'))
                     )
+        
+        occupancy = (Booking.objects.filter(created__range=today_range, state="NEW").count()) / (Room.objects.all().count())
 
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy': occupancy
         }
 
-        context = {
-            'dashboard': dashboard
-        }
+        context['dashboard'] = dashboard
+        
         return render(request, "dashboard.html", context)
 
 
