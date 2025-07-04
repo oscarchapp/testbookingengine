@@ -1,19 +1,31 @@
-{% extends "main.html"%}
+{% extends "main.html" %}
+
+{% block css %}
+<meta name="csrf-token" content="{{ csrf_token }}">
+
+<script>
+    const rooms = JSON.parse("{{rooms|escapejs}}")
+</script>
+{% endblock %}
 
 {% block content %}
-<h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
-        </div>
-        
+<div class="row d-flex align-items-center">
+    <div class="col-12 col-sm-9">
+        <h1 class="m-0">Habitaciones del hotel</h1>
     </div>
-    
+    <div class="col-12 col-sm-3 mt-2 mt-sm-0">
+        <select id="roomsSelectFilter" class="form-select">
+            <option value="" selected hidden>Tipo de habitación</option>
+            {% for type in rooms_type %}
+            <option value="{{type.id}}">{{type.name}}</option>
+            {% endfor %}
+        </select>
+    </div>
 </div>
-{% endfor %}
-{% endblock content%}
+
+<div class="row" id="roomsCardsDiv"></div>
+
+{% load static %}
+<script src="{% static 'js/rooms.js' %}"></script>
+
+{% endblock content %}

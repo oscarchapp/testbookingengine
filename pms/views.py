@@ -1,13 +1,19 @@
+# General imports
 from django.db.models import F, Q, Count, Sum
+from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
+import json
 
+# Utils
 from .form_dates import Ymd
 from .forms import *
-from .models import Room
 from .reservation_code import generate
+
+# Models
+from .models import Room, Room_type
 
 
 class BookingSearchView(View):
@@ -239,8 +245,20 @@ class RoomDetailsView(View):
 class RoomsView(View):
     def get(self, request):
         # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
-        context = {
-            'rooms': rooms
-        }
+        context = {}
+        rooms = list(Room.objects.all().values("name", "room_type__name", "id"))
+        rooms_type = list(Room_type.objects.all().values("id", "name"))
+        context['rooms'] = json.dumps(rooms)
+        context['rooms_type'] = rooms_type
         return render(request, "rooms.html", context)
+    
+    def post(self, request, *args, **kwargs):
+        # return rooms by type
+        try:
+            room_type_id = self.request.POST.get("roomType")
+            room_filter = Q(room_type__id=int(room_type_id)) if room_type_id != None else Q()
+            rooms = list(Room.objects.filter(room_filter).values("name", "room_type__name", "id"))
+            return JsonResponse(rooms, safe=False)
+        except Exception as e:
+            print(e)
+            return JsonResponse({"msg": "Error: en este momento no es posible realizar esta acción..."}, status=500)
