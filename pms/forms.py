@@ -56,3 +56,16 @@ class BookingFormExcluded(ModelForm):
             'total': forms.HiddenInput(),
             'state': forms.HiddenInput(),
         }
+
+
+class BookingFormDates(ModelForm):
+    class Meta:
+        model = Booking
+        fields = [
+            "checkin",
+            "checkout"
+        ]
+        widgets = {
+            "checkin": forms.DateInput(attrs={"type": "date", "class": "form-control", "required": "true"}),
+            "checkout": forms.DateInput(attrs={"type": "date", "class": "form-control", "required": "true"})
+        }

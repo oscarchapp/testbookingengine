@@ -1,13 +1,18 @@
+# Imports
 from django.db.models import F, Q, Count, Sum
 from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
+from django.views.generic.edit import UpdateView
 from django.views.decorators.csrf import ensure_csrf_cookie
 
+# Utils
 from .form_dates import Ymd
 from .forms import *
-from .models import Room
 from .reservation_code import generate
+
+# Models
+from .models import Room
 
 
 class BookingSearchView(View):
@@ -172,6 +177,42 @@ class EditBookingView(View):
         if customer_form.is_valid():
             customer_form.save()
             return redirect("/")
+        
+
+class EditDatesBookingView(UpdateView):
+    model = Booking
+    form_class = BookingFormDates
+    template_name = "edit_dates_booking.html"
+    success_url = "/"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return context
+    
+    def form_valid(self, form):
+        query = self.request.POST.dict()
+        booking = self.get_object()
+        checkin = Ymd.Ymd(query["checkin"]).date
+        checkout = Ymd.Ymd(query["checkout"]).date
+        dates_filter = Q(checkin__lte=checkout) & Q(checkout__gte=checkin)
+        
+        # Validate start and end date
+        if checkin > checkout:
+            form.add_error("checkin", "La fecha de Checkin no puede ser mayor a la de Checkout.")
+            return self.form_invalid(form)
+        elif checkin == checkout:
+            form.add_error("checkin", "La fecha de Checkin no puede ser igual a la de Checkout.")
+            return self.form_invalid(form)
+        # Validate availability of that room
+        elif Booking.objects.filter(dates_filter, state="NEW", room=booking.room).exclude(id=booking.id).exists():
+            form.add_error(None, "No hay disponibilidad para las fechas seleccionadas.")
+            return self.form_invalid(form)
+        
+        # Recalculate total price
+        new_booking = form.save(commit=False)
+        new_booking.total = (checkout.day - checkin.day) * booking.room.room_type.price
+        
+        return super().form_valid(form)
 
 
 class DashboardView(View):
