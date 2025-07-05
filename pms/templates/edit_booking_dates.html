@@ -1,0 +1,23 @@
+{% extends "main.html" %}
+
+{% block content %}
+<h2>Editar fechas de reserva</h2>
+
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">
+
+        {{ form.non_field_errors }}
+
+    </div>
+    {% endif %}
+
+    <button type="submit" class="btn btn-primary">Guardar</button>
+    <a href="/" class="btn btn-secondary"> Cancelar</a>
+    
+</form>
+{% endblock %}

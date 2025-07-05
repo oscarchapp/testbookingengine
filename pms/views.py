@@ -1,3 +1,4 @@
+from django.shortcuts import get_object_or_404
 from django.db.models import F, Q, Count, Sum
 from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
@@ -246,6 +247,39 @@ class RoomDetailsView(View):
             'bookings': bookings}
         print(context)
         return render(request, "room_detail.html", context)
+
+
+#Editar Fechas reserva
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        form = BookingDatesForm(instance=booking)
+        return render(request, "edit_booking_dates.html", {"form": form})
+
+    def post(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        form = BookingDatesForm(request.POST, instance =booking)
+
+        if form.is_valid():
+            new_checkin = form.cleaned_data['checkin']
+            new_checkout = form.cleaned_data['checkout']
+
+
+            overlapping= Booking.objects.filter(
+                room=booking.room,
+                state = "NEW",
+                checkin__lt=new_checkout,
+                checkout__gt=new_checkin
+            ).exclude(pk=booking.pk)
+
+            if overlapping.exists():
+                form.add_error(None,"no hay disponibilidad para las fechas seleccionadas")
+
+            else:
+                form.save()
+                return redirect("home")
+        return render(request, "edit_booking_dates.html", {"form": form}) 
+       
 
 # Cambio filtro habitaciones 
 class RoomsView(View):

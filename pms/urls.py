@@ -1,4 +1,5 @@
 from django.urls import path
+from .views import EditBookingDatesView
 
 from . import views
 
@@ -11,5 +12,6 @@ urlpatterns = [
     path("booking/<str:pk>/delete", views.DeleteBookingView.as_view(), name="delete_booking"),
     path("rooms/", views.RoomsView.as_view(), name="rooms"),
     path("room/<str:pk>/", views.RoomDetailsView.as_view(), name="room_details"),
-    path("dashboard/", views.DashboardView.as_view(), name="dashboard")
+    path("dashboard/", views.DashboardView.as_view(), name="dashboard"),
+    path("booking/<int:pk>/edit-dates/", EditBookingDatesView.as_view(), name='edit_booking_dates'),
 ]
