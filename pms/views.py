@@ -179,50 +179,47 @@ class DashboardView(View):
         from datetime import date, time, datetime
         today = date.today()
 
-        # get bookings created today
         today_min = datetime.combine(today, time.min)
         today_max = datetime.combine(today, time.max)
         today_range = (today_min, today_max)
+        
         new_bookings = (Booking.objects
                         .filter(created__range=today_range)
-                        .values("id")
-                        ).count()
+                        .values("id")).count()
 
-        # get incoming guests
         incoming = (Booking.objects
                     .filter(checkin=today)
                     .exclude(state="DEL")
-                    .values("id")
-                    ).count()
+                    .values("id")).count()
 
-        # get outcoming guests
         outcoming = (Booking.objects
                      .filter(checkout=today)
                      .exclude(state="DEL")
-                     .values("id")
-                     ).count()
+                     .values("id")).count()
 
-        # get outcoming guests
         invoiced = (Booking.objects
                     .filter(created__range=today_range)
                     .exclude(state="DEL")
-                    .aggregate(Sum('total'))
-                    )
+                    .aggregate(Sum('total')))
 
-        # preparing context data
+        confirmed_bookings = (Booking.objects
+                             .filter(checkin__lte=today, checkout__gte=today)
+                             .exclude(state="DEL")
+                             .values("id")).count()
+        
+        total_rooms = Room.objects.count()
+        occupancy_percentage = (confirmed_bookings / total_rooms * 100) if total_rooms > 0 else 0
+
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy_percentage': occupancy_percentage
         }
 
-        context = {
-            'dashboard': dashboard
-        }
+        context = {'dashboard': dashboard}
         return render(request, "dashboard.html", context)
-
 
 class RoomDetailsView(View):
     def get(self, request, pk):
