@@ -3,7 +3,7 @@ from datetime import datetime
 class Ymd():
     def __init__(self,ymd_str) -> datetime:
         self.date = None
-        if(ymd_str):
+        if ymd_str:
             date_format = "%Y-%m-%d"
             self.date = datetime.strptime(ymd_str, date_format)
         return 
