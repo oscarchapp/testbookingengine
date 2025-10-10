@@ -33,13 +33,12 @@ class CustomerForm(ModelForm):
 class BookingForm(ModelForm):
     class Meta:
         model = Booking
-        fields = "__all__"
+        fields = ["checkin", "checkout"]
         labels = {
         }
         widgets = {
-            'checkin': forms.HiddenInput(),
-            'checkout': forms.HiddenInput(),
-            'guests': forms.HiddenInput()
+            'checkin': forms.DateInput(attrs={'type': 'date'}),
+            'checkout': forms.DateInput(attrs={'type': 'date'}),
         }
 
 

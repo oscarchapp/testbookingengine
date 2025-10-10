@@ -1,20 +1,46 @@
 {% extends "main.html"%}
 
 {% block content %}
-<h1>Editar datos de contacto</h1>
+<h1>Editar Reserva</h1>
 <form action="" method="post">
-
     {% csrf_token%}
-    {% for field in customer_form %}
-    <div class="row">
-        <div class="col-md-2">
-            {{field.label_tag}}
+    {% if edit_type == "contact" %}
+        <h1>Editar datos de contacto</h1>
+        {% for field in customer_form %}
+        <div class="row">
+            <div class="col-md-2">
+                {{field.label_tag}}
+            </div>
+            <div class="col">
+                {{field}}
+            </div>
         </div>
-        <div class="col">
-            {{field}}
+        {% endfor %}
+    {% elif edit_type == "dates" %}
+        <h1>Editar fechas de reserva</h1>
+        {% for field in booking_form %}
+            {% if field.name == 'checkin' or field.name == 'checkout' %}
+            <div class="row">
+                <div class="col-md-2">
+                    {{field.label_tag}}
+                </div>
+                <div class="col">
+                    {{field}}
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% if messages %}
+        <div class="messages container mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
         </div>
-    </div>
-    {% endfor %}
+    {% endif %}
     <a class="btn btn-outline-primary" href="{% url 'home' %}">Volver</a>
     <button class="btn btn-primary" type="submit">Guardar datos</button>
 </form>

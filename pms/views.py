@@ -3,6 +3,7 @@ from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.contrib import messages
 
 from .form_dates import Ymd
 from .forms import *
@@ -153,25 +154,51 @@ class DeleteBookingView(View):
 
 class EditBookingView(View):
     # renders the booking edition form
-    def get(self, request, pk):
+    def get(self, request, pk, edit_type):
         booking = Booking.objects.get(id=pk)
         booking_form = BookingForm(prefix="booking", instance=booking)
         customer_form = CustomerForm(prefix="customer", instance=booking.customer)
         context = {
             'booking_form': booking_form,
-            'customer_form': customer_form
-
+            'customer_form': customer_form,
+            'edit_type': edit_type
         }
         return render(request, "edit_booking.html", context)
 
     # updates the customer form
     @method_decorator(ensure_csrf_cookie)
-    def post(self, request, pk):
+    def post(self, request, pk, edit_type):
         booking = Booking.objects.get(id=pk)
-        customer_form = CustomerForm(request.POST, prefix="customer", instance=booking.customer)
-        if customer_form.is_valid():
-            customer_form.save()
-            return redirect("/")
+
+        if edit_type == "contact":
+            customer_form = CustomerForm(request.POST, prefix="customer", instance=booking.customer)
+            if customer_form.is_valid():
+                customer_form.save()
+                return redirect("/")
+        elif edit_type == "dates":
+            booking_form = BookingForm(request.POST, prefix="booking", instance=booking)
+            if booking_form.is_valid():
+                new_checkin = booking_form.cleaned_data['checkin']
+                new_checkout = booking_form.cleaned_data['checkout']
+
+                conflicting_bookings = Booking.objects.filter(
+                    room=booking.room,
+                    state="NEW",
+                ).exclude(
+                    id=booking.id
+                ).filter(
+                    Q(checkin__lte=new_checkout) & Q(checkout__gte=new_checkin)
+                )
+
+                if conflicting_bookings.exists():
+                    messages.error(request, f"No hay disponibilidad para las fechas seleccionadas check-in: {new_checkin} - check-out: {new_checkout}.")
+                    return redirect(f"/booking/{pk}/edit/dates/")
+                else:
+                    booking_form.save()
+                    return redirect("/")
+            else:
+                print(booking_form.errors)
+        return redirect("/")
 
 
 class DashboardView(View):
