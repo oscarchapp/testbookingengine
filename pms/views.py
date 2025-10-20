@@ -244,3 +244,23 @@ class RoomsView(View):
             'rooms': rooms
         }
         return render(request, "rooms.html", context)
+
+
+class RoomsSearchView(View):
+    # renders list of rooms filtered by query 
+    def get(self, request):
+        q = request.GET.get('q', '').strip()
+        if not q:
+            return redirect('rooms')
+
+        rooms = (Room.objects
+                 .filter(Q(name__icontains=q))
+                 .values("name", "room_type__name", "id")
+                 .order_by("room_type__name", "name"))
+
+        context = {
+            'rooms': rooms,
+            'q': q,
+            'filter': True
+        }
+        return render(request, "rooms.html", context)
