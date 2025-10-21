@@ -174,6 +174,67 @@ class EditBookingView(View):
             return redirect("/")
 
 
+class EditBookingDatesView(View):
+    # renders the booking dates edition form
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        dates_form = BookingDatesForm(instance=booking)
+        context = {
+            'booking': booking,
+            'dates_form': dates_form
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    # updates the booking dates with availability validation
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        dates_form = BookingDatesForm(request.POST, instance=booking)
+        
+        if dates_form.is_valid():
+            new_checkin = dates_form.cleaned_data['checkin']
+            new_checkout = dates_form.cleaned_data['checkout']
+            
+            # Validate that the room is available for the new dates
+            # Exclude the current booking from the check
+            conflicting_bookings = (Booking.objects
+                                   .filter(room=booking.room, state="NEW")
+                                   .exclude(id=pk)
+                                   .filter(
+                                       Q(checkin__lte=new_checkout, checkout__gte=new_checkin)
+                                   ))
+            
+            if conflicting_bookings.exists():
+                # Room is not available
+                context = {
+                    'booking': booking,
+                    'dates_form': dates_form,
+                    'error': 'No hay disponibilidad para las fechas seleccionadas'
+                }
+                return render(request, "edit_booking_dates.html", context)
+            
+            # Calculate new total
+            checkin = Ymd.Ymd(str(new_checkin))
+            checkout = Ymd.Ymd(str(new_checkout))
+            total_days = checkout - checkin
+            new_total = total_days * booking.room.room_type.price
+            
+            # Update booking
+            booking.checkin = new_checkin
+            booking.checkout = new_checkout
+            booking.total = new_total
+            booking.save()
+            
+            return redirect("/")
+        
+        # If form is not valid, show errors
+        context = {
+            'booking': booking,
+            'dates_form': dates_form
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+
 class DashboardView(View):
     def get(self, request):
         from datetime import date, time, datetime
