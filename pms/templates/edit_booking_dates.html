@@ -1,0 +1,63 @@
+{% extends "main.html"%}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <h2 class="text-center mb-4"><i class="bi bi-calendar-event"></i> Editar Fechas de Reserva</h2>
+
+            {% if error %}
+            <div class="alert alert-danger shadow-sm border-0 d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 fs-4"></i>
+                <div>{{error}}</div>
+            </div>
+            {% endif %}
+
+            <div class="card shadow rounded-3 border-0">
+                <div class="card-header bg-primary text-white py-3 rounded-top-3">
+                    <h5 class="mb-0 text-center">Detalles de la Reserva</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="mb-4 text-center">
+                        <span class="badge bg-light text-dark fs-6 border mb-2">Código: {{booking.code}}</span>
+                        <h4 class="card-title text-primary">{{booking.room.name}}</h4>
+                        <p class="text-muted mb-0">{{booking.room.room_type.name}}</p>
+                    </div>
+
+                    <form action="" method="post">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="date" class="form-control" id="checkin" name="checkin"
+                                        value="{{booking.checkin|date:'Y-m-d'}}" required placeholder="Check-in">
+                                    <label for="checkin">Fecha de Entrada</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="date" class="form-control" id="checkout" name="checkout"
+                                        value="{{booking.checkout|date:'Y-m-d'}}" required placeholder="Check-out">
+                                    <label for="checkout">Fecha de Salida</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-between mt-4">
+                            <a class="btn btn-outline-secondary btn-lg px-4" href="{% url 'home' %}">
+                                <i class="bi bi-arrow-left"></i> Cancelar
+                            </a>
+                            <button class="btn btn-primary btn-lg px-4" type="submit">
+                                <i class="bi bi-save"></i> Guardar Cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="text-center mt-3 text-muted small">
+                <i class="bi bi-info-circle"></i> Asegúrate de comprobar la disponibilidad antes de guardar.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content%}

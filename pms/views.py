@@ -174,6 +174,81 @@ class EditBookingView(View):
             return redirect("/")
 
 
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        context = {
+            'booking': booking,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        
+        # Parse dates from form (assuming YYYY-MM-DD input)
+        new_checkin_str = request.POST.get('checkin')
+        new_checkout_str = request.POST.get('checkout')
+
+        try:
+            new_checkin_ymd = Ymd.Ymd(new_checkin_str)
+            new_checkout_ymd = Ymd.Ymd(new_checkout_str)
+            
+            # Ymd wrapper stores the datetime in .date attribute
+            new_checkin = new_checkin_ymd.date
+            new_checkout = new_checkout_ymd.date
+            
+            if new_checkin is None or new_checkout is None:
+                raise ValueError("Fecha inválida")
+                
+        except ValueError:
+             return render(request, "edit_booking_dates.html", {'booking': booking, 'error': "Fechas inválidas"})
+
+        # 1. Validar que la fecha de salida sea posterior a la de entrada
+        if new_checkout <= new_checkin:
+             return render(request, "edit_booking_dates.html", {'booking': booking, 'error': "La fecha de salida debe ser posterior a la de entrada"})
+        
+        # 2. Validar disponibilidad
+        # Se busca si existe alguna reserva confirmada (NO 'DEL') en la misma habitación que se solape con las nuevas fechas.
+        # Lógica de Intersección: Dos rangos de tiempo [IniA, FinA) y [IniB, FinB) se cruzan si y solo si:
+        # (IniA < FinB) Y (FinA > IniB)
+        # Es decir:
+        # - La fecha de entrada de la reserva existente es menor que la nueva fecha de salida.
+        # - La fecha de salida de la reserva existente es mayor que la nueva fecha de entrada.
+        # También excluimos la reserva actual (id=pk) para evitar falsos positivos con sus propias fechas antiguas.
+        overlapping_bookings = Booking.objects.filter(
+            room=booking.room,
+            checkin__lt=new_checkout,
+            checkout__gt=new_checkin
+        ).exclude(id=pk).exclude(state='DEL')
+
+        if overlapping_bookings.exists():
+            # Construimos un mensaje amigable
+            conflicts = []
+            for b in overlapping_bookings:
+                conflicts.append(f"del {b.checkin.strftime('%d/%m/%Y')} al {b.checkout.strftime('%d/%m/%Y')}")
+            
+            conflict_str = ", ".join(conflicts)
+            error_msg = f"Lo sentimos, la habitación no está disponible para estas fechas. Coincide con otra(s) reserva(s): {conflict_str}."
+            
+            # Update booking object in memory so the form shows the user's rejected input
+            booking.checkin = new_checkin
+            booking.checkout = new_checkout
+            
+            return render(request, "edit_booking_dates.html", {'booking': booking, 'error': error_msg})
+
+        # 3. Actualizar la reserva
+        booking.checkin = new_checkin
+        booking.checkout = new_checkout
+        
+        # 4. Recalcular el precio total
+        total_days = (new_checkout - new_checkin).days
+        booking.total = total_days * booking.room.room_type.price
+        
+        booking.save()
+        return redirect("/")
+
+
 class DashboardView(View):
     def get(self, request):
         from datetime import date, time, datetime
