@@ -1,19 +1,168 @@
 {% extends "main.html"%}
 
 {% block content %}
-<h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h1 class="mb-0">Habitaciones del hotel</h1>
+    <!--
+        Formulario de búsqueda:
+        - `action` y `method` están presentes para proporcionar un fallback
+            cuando JavaScript no esté disponible.
+        - Con JS habilitado el submit es interceptado y se realiza una petición
+            AJAX para evitar recargar la página.
+    -->
+    <form method="get" action="{% url 'rooms' %}" id="rooms-search-form" class="d-flex ms-3">
+        <div class="input-group" style="min-width:320px; max-width:720px; width:50vw; position:relative;">
+            <input type="text" id="rooms-search-input" name="search" class="form-control"
+                placeholder="Buscar por nombre de habitación" value="{{ request.GET.search }}"
+                style="flex:1 1 auto; min-width:220px; padding-right:64px; position:relative; z-index:2;">
+            <button type="button" id="clear-search" aria-label="Limpiar" class="btn btn-outline-secondary" tabindex="-1"
+                style="position:absolute; right:100px; top:50%; transform:translateY(-50%); visibility: {% if request.GET.search %}visible{% else %}hidden{% endif %}; width:34px; height:34px; padding:0; display:flex; align-items:center; justify-content:center; border:0; background:transparent; box-shadow:none; cursor:pointer;">
+                ✕
+            </button>
+            <div id="rooms-spinner-wrap"
+                style="position:absolute; right:140px; top:50%; transform:translateY(-50%); z-index:9999; pointer-events:none;">
+                <div id="rooms-spinner" class="custom-spinner" role="status" aria-hidden="true"
+                    style="border-radius:50% !important;">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:90px;">Buscar</button>
         </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
-        </div>
-        
-    </div>
-    
+    </form>
 </div>
-{% endfor %}
+<style>
+    /* Custom spinner fallback styles: forzar aspecto circular y animación */
+    .custom-spinner {
+        display: none;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 50%;
+        border: .15em solid rgba(13, 110, 253, 0.25);
+        border-top-color: #0d6efd;
+        animation: rooms-spin .75s linear infinite;
+        z-index: 9999;
+        pointer-events: none;
+    }
+
+    @keyframes rooms-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+<style>
+    /* Clear button: keep visually inside input, remove hover/focus background and outline */
+    #clear-search {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        color: #6c757d !important;
+    }
+
+    #clear-search:hover {
+        background: transparent !important;
+        color: #343a40 !important;
+    }
+
+    #clear-search:focus {
+        outline: none !important;
+        box-shadow: none !important;
+    }
+</style>
+
+<div id="rooms-list">
+    {% for room in rooms%}
+    <div class="row card mt-3 mb-3 hover-card bg-tr-250">
+        <div class="col p-3">
+            <div class="">
+                {{room.name}} ({{room.room_type__name}})
+            </div>
+            <div>
+                <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+    (function () {
+        // Cacheamos elementos DOM importantes
+        var input = document.getElementById('rooms-search-input');
+        var clearBtn = document.getElementById('clear-search');
+        var form = document.getElementById('rooms-search-form');
+        var list = document.getElementById('rooms-list');
+        var spinner = document.getElementById('rooms-spinner');
+        if (!input || !clearBtn || !form || !list) return;
+
+        // Renderiza los resultados que devuelve el endpoint AJAX.
+        // Hacemos una renderización simple inyectando HTML en el contenedor.
+        function renderResults(results) {
+            if (!results || results.length === 0) {
+                list.innerHTML = '<div class="alert alert-secondary">No hay habitaciones</div>';
+                return;
+            }
+            var html = '';
+            results.forEach(function (r) {
+                html += '<div class="row card mt-3 mb-3 hover-card bg-tr-250">';
+                html += '<div class="col p-3">';
+                html += '<div>' + (r.name ? r.name : '') + ' (' + (r.room_type ? r.room_type : '') + ')</div>';
+                // Link a la vista de detalles; usamos URL relativa simple.
+                html += '<div><a href="/room/' + r.id + '/">Ver detalles</a></div>';
+                html += '</div></div>';
+            });
+            list.innerHTML = html;
+        }
+
+        // Ejecuta la búsqueda llamando al endpoint AJAX.
+        function doSearch() {
+            var q = input.value || '';
+            // `rooms_search` retorna JSON con {results: [...]}
+            var url = '{% url "rooms_search" %}?search=' + encodeURIComponent(q);
+            // show spinner while fetching
+            if (spinner) spinner.style.display = 'inline-block';
+            fetch(url, { credentials: 'same-origin' })
+                .then(function (resp) { return resp.json(); })
+                .then(function (data) { renderResults(data.results); })
+                .catch(function (err) {
+                    console.error('Error fetching rooms:', err);
+                })
+                .finally(function () { if (spinner) spinner.style.display = 'none'; });
+        }
+
+        // debounce: evita llamar a doSearch con cada pulsación rápida
+        function debounce(fn, wait) {
+            var timeout = null;
+            return function () {
+                var ctx = this, args = arguments;
+                clearTimeout(timeout);
+                timeout = setTimeout(function () { fn.apply(ctx, args); }, wait);
+            };
+        }
+
+        var debouncedDoSearch = debounce(doSearch, 300);
+
+        // Al escribir: mostramos/ocultamos la 'x' y lanzamos búsqueda (debounced)
+        input.addEventListener('input', function () {
+            if (this.value && this.value.trim() !== '') clearBtn.style.visibility = 'visible';
+            else clearBtn.style.visibility = 'hidden';
+            debouncedDoSearch();
+        });
+
+        // Interceptamos el submit del form para evitar recargar la página.
+        // Si JS está deshabilitado, el form enviará la petición normalmente
+        // gracias al `action` y `method` que dejamos en el form.
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            doSearch();
+        });
+
+        // Botón de limpiar: borra el input y vuelve a cargar la lista completa vía AJAX
+        clearBtn.addEventListener('click', function (e) {
+            input.value = '';
+            clearBtn.style.visibility = 'hidden';
+            doSearch();
+        });
+    })();
+</script>
 {% endblock content%}

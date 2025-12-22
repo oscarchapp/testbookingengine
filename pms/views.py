@@ -1,5 +1,6 @@
 from django.db.models import F, Q, Count, Sum
 from django.shortcuts import render, redirect
+from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -239,8 +240,46 @@ class RoomDetailsView(View):
 class RoomsView(View):
     def get(self, request):
         # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        q = request.GET.get('q', request.GET.get('search', '')).strip()
+        rooms_qs = Room.objects.all()
+        if q:
+            # import local util to keep top-level imports minimal
+            from .utils import build_search_q
+            search_q = build_search_q(q, ['name', 'room_type__name'])
+            rooms_qs = rooms_qs.filter(search_q)
+
+        rooms = rooms_qs.values("name", "room_type__name", "id")
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'q': q
         }
         return render(request, "rooms.html", context)
+
+
+class RoomsAjaxView(View):
+    """Devuelve JSON con rooms filtradas por GET 'q' o 'search'.
+
+    Responde con lista de objetos {id, name, room_type_name}.
+    """
+    def get(self, request):
+        # obtener término de búsqueda (aceptamos 'q' o 'search')
+        q = request.GET.get('q', request.GET.get('search', '')).strip()
+
+        # base queryset
+        rooms_qs = Room.objects.all()
+
+        # Si hay término de búsqueda, filtramos solo por `name`.
+        # Esto es intencional para que la búsqueda sea estricta
+        # tal como solicitaste (ej. "Room 1" -> Room 1.1, 1.2, ...).
+        if q:
+            from .utils import build_search_q
+            search_q = build_search_q(q, ['name'])
+            rooms_qs = rooms_qs.filter(search_q)
+
+        # Necesitamos incluir el nombre del room_type en el JSON, así que
+        # lo anotamos antes de llamar a `values()` para obtener un diccionario plano.
+        rooms = rooms_qs.annotate(room_type_name=F('room_type__name')).values('id', 'name', 'room_type_name')
+
+        # Normalizamos claves para la respuesta JSON.
+        results = [{'id': r['id'], 'name': r['name'], 'room_type': r['room_type_name']} for r in rooms]
+        return JsonResponse({'results': results})
