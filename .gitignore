@@ -1,2 +1,21 @@
+# Python / Django
 */__pycache__/**
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+db.sqlite3
+*.log
+
+# IDEs
 .idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environments
+.env
+venv/
+env/
