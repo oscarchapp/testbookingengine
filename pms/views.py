@@ -209,13 +209,27 @@ class DashboardView(View):
                     .aggregate(Sum('total'))
                     )
 
+        # Calculo de la ocupación
+        # Interpretación: Ocupación actual = (Habitaciones ocupadas hoy / Total habitaciones)
+        # "Habitación ocupada" = Reserva activa hoy (checkin <= today < checkout) y confirmada (NO DEL)
+        total_rooms = Room.objects.count()
+        occupied_rooms = Booking.objects.filter(
+            state=Booking.NEW,
+            checkin__lte=today,
+            checkout__gt=today
+        ).values("room").distinct().count()
+
+        occupancy_rate = 0
+        if total_rooms > 0:
+            occupancy_rate = (occupied_rooms / total_rooms) * 100
+
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy_rate': occupancy_rate,
         }
 
         context = {

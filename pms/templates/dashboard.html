@@ -20,8 +20,46 @@
 
         <div class="card text-white p-3 card-customization" style="background-color: #ff7f7f;">
             <h5 class="small">Total facturado</h5>
-            <h1 class="dashboard-value">€ {% if dashboard.invoiced.total__sum == None %}0.00{% endif %} {{dashboard.invoiced.total__sum|floatformat:2}}</h1>
+            <h1 class="dashboard-value">€ {% if dashboard.invoiced.total__sum == None %}0.00{% endif %}
+                {{dashboard.invoiced.total__sum|floatformat:2}}</h1>
+        </div>
+
+        <div class="card text-white p-3 card-customization d-flex flex-column" style="background-color: #6f42c1;">
+            <h5 class="small">% Ocupación</h5>
+            <div class="d-flex flex-grow-1 align-items-center justify-content-center">
+                <div class="progress-circle"
+                    style="background: conic-gradient(#fff {{dashboard.occupancy_rate|floatformat:0}}%, rgba(255,255,255,0.2) 0);">
+                    <span>{{dashboard.occupancy_rate|floatformat:0}}%</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+<style>
+    .progress-circle {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .progress-circle::before {
+        content: "";
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: #6f42c1;
+    }
+
+    .progress-circle span {
+        position: relative;
+        font-weight: bold;
+        font-size: 1.2rem;
+    }
+</style>
 {% endblock content%}
