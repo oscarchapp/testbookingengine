@@ -24,7 +24,7 @@ SECRET_KEY = 'django-insecure-v&=r2u21il_nifb5(g%z!lnf!@dq1*s@j&*f%_mlndmh7ivqj9
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['chapp-inn.herokuapp.com', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS = ['chapp-inn.herokuapp.com', '127.0.0.1', 'localhost', 'testserver']
 
 # Application definition
 
@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'whitenoise',
     'django.contrib.staticfiles',
+    'debug_toolbar',
     'pms.apps.PmsConfig'
 ]
 
@@ -47,6 +48,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -67,6 +69,20 @@ TEMPLATES = [
         },
     },
 ]
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'DEBUG',  # Cambiar a DEBUG para ver TODO
+    },
+}
 
 WSGI_APPLICATION = 'chapp.wsgi.application'
 

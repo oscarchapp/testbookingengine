@@ -1,19 +1,146 @@
-{% extends "main.html"%}
+﻿{% extends "main.html"%}
 
 {% block content %}
-<h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
+<div class="container mt-4">
+    <!-- ============================================= -->
+    <!-- FORMULARIO DE FILTRADO - REQUISITO 1 -->
+    <!-- ============================================= -->
+    <div class="card mb-4 border-primary">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-filter"></i> Filtrar Habitaciones por Nombre
+            </h5>
         </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+        <div class="card-body">
+            <form method="get" action="{% url 'rooms' %}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-8">
+                        <label for="searchInput" class="form-label">
+                            Buscar habitación:
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-door-closed"></i>
+                            </span>
+                            <input type="text" 
+                                   id="searchInput"
+                                   name="search" 
+                                   class="form-control" 
+                                   placeholder="Ejemplo: Room 1, 1.1, Suite"
+                                   value="{{ search_query }}"
+                                   aria-label="Nombre de la habitación">
+                        </div>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle"></i> 
+                            Busca habitaciones cuyo nombre contenga el texto ingresado.
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> Buscar
+                            </button>
+                            {% if search_query %}
+                            <a href="{% url 'rooms' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Limpiar
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </form>
+            
+            {% if search_query %}
+            <div class="mt-3">
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Mostrando <strong>{{ rooms.count }}</strong> habitación(es) que contienen: 
+                    <strong class="ms-1">"{{ search_query }}"</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+            {% endif %}
         </div>
-        
     </div>
+
+    <!-- ============================================= -->
+    <!-- LISTA DE HABITACIONES -->
+    <!-- ============================================= -->
+    <h1 class="mb-4">
+        <i class="fas fa-door-closed text-primary"></i> Habitaciones del Hotel
+        <span class="badge bg-secondary">{{ rooms.count }}</span>
+    </h1>
     
+    {% if rooms %}
+        {% for room in rooms %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <h5 class="card-title mb-0">
+                            {{ room.name }}
+                        </h5>
+                    </div>
+                    <div class="col-md-3">
+                        <span class="badge bg-info">{{ room.room_type__name }}</span>
+                    </div>
+                    <div class="col-md-3">
+                        <small class="text-muted">ID: {{ room.id }}</small>
+                    </div>
+                    <div class="col-md-3 text-end">
+                        <a href="{% url 'room_details' pk=room.id %}" 
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i> Ver detalles
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-warning" role="alert">
+            <h4 class="alert-heading">
+                <i class="fas fa-exclamation-triangle"></i> 
+                {% if search_query %}
+                    No se encontraron habitaciones
+                {% else %}
+                    No hay habitaciones registradas
+                {% endif %}
+            </h4>
+            {% if search_query %}
+            <p>No hay habitaciones que contengan: <strong>"{{ search_query }}"</strong></p>
+            <hr>
+            <p class="mb-0">
+                <a href="{% url 'rooms' %}" class="alert-link">Ver todas las habitaciones</a>
+            </p>
+            {% endif %}
+        </div>
+    {% endif %}
 </div>
-{% endfor %}
-{% endblock content%}
+
+<!-- Script para mejorar UX -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    
+    // Auto-enfocar si está vacío
+    if (searchInput && !searchInput.value) {
+        setTimeout(() => searchInput.focus(), 100);
+    }
+    
+    // Búsqueda en tiempo real (opcional)
+    let timeout;
+    searchInput.addEventListener('input', function() {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+            if (this.value.length >= 2 || this.value.length === 0) {
+                this.form.submit();
+            }
+        }, 500);
+    });
+});
+</script>
+
+<!-- Añadir Font Awesome si no está -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+{% endblock content %}

@@ -21,6 +21,12 @@ class Room_type(models.Model):
         return self.name
 
 
+# Backwards-compatible alias: tests and other code expect `RoomType`
+class RoomType(Room_type):
+    class Meta:
+        proxy = True
+
+
 class Room(models.Model):
     room_type = models.ForeignKey(Room_type, on_delete=models.SET_NULL, null=True)
     name = models.CharField(max_length=100)
@@ -50,6 +56,13 @@ class Booking(models.Model):
     total = models.FloatField()
     code = models.CharField(max_length=8)
     created = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def total_days(self):
+        """Calcula el número total de días de la reserva"""
+        if self.checkin and self.checkout:
+            return (self.checkout - self.checkin).days
+        return 0
 
     def __str__(self):
         return self.code

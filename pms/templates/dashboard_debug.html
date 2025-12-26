@@ -1,0 +1,151 @@
+﻿{% extends "main.html" %} {% load custom_filters %} {% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">📊 Dashboard - MODO DEBUG</h1>
+
+    <!-- BLOQUE DEBUG: VER DATOS QUE LLEGAN -->
+    <div class="card border-danger mb-4">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">🔍 DEBUG - DATOS DISPONIBLES</h5>
+        </div>
+        <div class="card-body">
+            <h6>Objeto dashboard completo:</h6>
+            <pre>{{ dashboard|pprint }}</pre>
+
+            <hr>
+
+            <h6>Salida de print() (stdout):</h6>
+            <pre>{{ debug_output|default:"" }}</pre>
+
+            <h6>Valores individuales:</h6>
+            <table class="table table-sm">
+                <tr>
+                    <th>Variable</th>
+                    <th>Valor</th>
+                    <th>Tipo</th>
+                </tr>
+                <tr>
+                    <td>dashboard.new_bookings</td>
+                    <td>{{ dashboard.new_bookings }}</td>
+                    <td>{{ dashboard.new_bookings|default:"N/A"|type }}</td>
+                </tr>
+                <tr>
+                    <td>dashboard.incoming_guests</td>
+                    <td>{{ dashboard.incoming_guests }}</td>
+                    <td>{{ dashboard.incoming_guests|default:"N/A"|type }}</td>
+                </tr>
+                <tr>
+                    <td>dashboard.outcoming_guests</td>
+                    <td>{{ dashboard.outcoming_guests }}</td>
+                    <td>{{ dashboard.outcoming_guests|default:"N/A"|type }}</td>
+                </tr>
+                <tr>
+                    <td>dashboard.invoiced</td>
+                    <td>{{ dashboard.invoiced }}</td>
+                    <td>{{ dashboard.invoiced|default:"N/A"|type }}</td>
+                </tr>
+                <!-- NUEVOS DATOS -->
+                <tr class="table-success">
+                    <td><strong>dashboard.occupancy_percentage</strong></td>
+                    <td><strong>{{ dashboard.occupancy_percentage }}</strong></td>
+                    <td>{{ dashboard.occupancy_percentage|default:"N/A"|type }}</td>
+                </tr>
+                <tr class="table-success">
+                    <td><strong>dashboard.total_confirmed_bookings</strong></td>
+                    <td><strong>{{ dashboard.total_confirmed_bookings }}</strong></td>
+                    <td>{{ dashboard.total_confirmed_bookings|default:"N/A"|type }}</td>
+                </tr>
+                <tr class="table-success">
+                    <td><strong>dashboard.total_rooms</strong></td>
+                    <td><strong>{{ dashboard.total_rooms }}</strong></td>
+                    <td>{{ dashboard.total_rooms|default:"N/A"|type }}</td>
+                </tr>
+            </table>
+
+            <hr>
+
+            <h6>Prueba de cálculo:</h6>
+            <p>
+                % Ocupación = (Reservas Confirmadas ÷ Total Habitaciones) × 100<br> = ({{ dashboard.total_confirmed_bookings|default:0 }} ÷ {{ dashboard.total_rooms|default:0 }}) × 100<br> = <strong>{{ dashboard.occupancy_percentage|default:0 }}%</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- CONTENIDO ORIGINAL DEL DASHBOARD (si existe) -->
+    {% if dashboard %}
+    <div class="row">
+        <!-- Widget 1: Nuevas Reservas -->
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5>Nuevas Reservas</h5>
+                    <h2>{{ dashboard.new_bookings }}</h2>
+                    <small class="text-muted">Hoy</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Widget 2: Entrantes -->
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5>Check-in</h5>
+                    <h2>{{ dashboard.incoming_guests }}</h2>
+                    <small class="text-muted">Hoy</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Widget 3: Salientes -->
+        <div class="col-md-3 mb-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5>Check-out</h5>
+                    <h2>{{ dashboard.outcoming_guests }}</h2>
+                    <small class="text-muted">Hoy</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================== -->
+        <!-- NUEVO WIDGET: % OCUPACIÓN - REQUISITO 2 -->
+        <!-- =========================================== -->
+        <div class="col-md-3 mb-4">
+            <div class="card border-success">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">% Ocupación</h5>
+                </div>
+                <div class="card-body text-center">
+                    <h2 class="text-success">
+                        {{ dashboard.occupancy_percentage|default:"0.00" }}%
+                    </h2>
+                    <p class="text-muted mb-0">
+                        <small>
+                            {{ dashboard.total_confirmed_bookings|default:0 }}/{{ dashboard.total_rooms|default:0 }} habitaciones
+                        </small>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Facturación -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5>Facturación Hoy</h5>
+                    <h3>
+                        {% if dashboard.invoiced.total__sum %} €{{ dashboard.invoiced.total__sum|floatformat:2 }} {% else %} €0.00 {% endif %}
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        No hay datos disponibles para el dashboard.
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

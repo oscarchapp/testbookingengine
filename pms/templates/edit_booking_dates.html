@@ -1,0 +1,136 @@
+<!-- EDIT_BOOKING_DATES.HTML - VERSIÓN CORREGIDA -->
+{% extends "main.html" %} {% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                <i class="bi bi-calendar-event"></i> Editar fechas de reserva
+            </h4>
+        </div>
+
+        <div class="card-body">
+            <!-- Información de la reserva -->
+            <div class="alert alert-info">
+                <h5 class="alert-heading">Información de la reserva</h5>
+                <p class="mb-1"><strong>Reserva:</strong> {{ booking.code }}</p>
+                <p class="mb-1"><strong>Habitación:</strong> {{ booking.room.name }} ({{ booking.room.room_type.name }})</p>
+                <p class="mb-1"><strong>Huésped:</strong> {{ booking.customer.name }}</p>
+                <p class="mb-0"><strong>Precio por noche:</strong> {{ booking.room.room_type.price }} €</p>
+            </div>
+
+            <!-- Mensajes de error -->
+            {% if error %}
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>Error:</strong> {{ error }}
+            </div>
+            {% endif %} {% if form.errors %}
+            <div class="alert alert-danger">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>Errores en el formulario:</strong>
+                <ul class="mb-0 mt-2">
+                    {% for field, errors in form.errors.items %} {% for error in errors %}
+                    <li><strong>{{ field|title }}:</strong> {{ error }}</li>
+                    {% endfor %} {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- Formulario -->
+            <h5 class="mt-4 mb-3">Cambiar fechas de la reserva</h5>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <!-- FORMA MANUAL para asegurar que los inputs muestren valores -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="id_checkin" class="form-label">
+                                <i class="bi bi-box-arrow-in-right"></i> Fecha de entrada
+                            </label>
+                            <input type="date" name="checkin" id="id_checkin" class="form-control" value="{{ booking.checkin|date:'Y-m-d' }}" min="{{ min_date }}" required>
+                            <small class="form-text text-muted">
+                                Fecha actual: {{ booking.checkin|date:"d/m/Y" }}
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="id_checkout" class="form-label">
+                                <i class="bi bi-box-arrow-right"></i> Fecha de salida
+                            </label>
+                            <input type="date" name="checkout" id="id_checkout" class="form-control" value="{{ booking.checkout|date:'Y-m-d' }}" min="{{ min_date }}" required>
+                            <small class="form-text text-muted">
+                                Fecha actual: {{ booking.checkout|date:"d/m/Y" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <strong>Importante:</strong> El sistema verificará automáticamente la disponibilidad de la habitación para las nuevas fechas.
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="bi bi-check-circle-fill"></i> Guardar cambios
+                    </button>
+                    <a href="{% url 'home' %}" class="btn btn-secondary btn-lg">
+                        <i class="bi bi-x-circle-fill"></i> Cancelar
+                    </a>
+                </div>
+            </form>
+
+            <!-- Información actual -->
+            <div class="card mt-5">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history"></i> Información actual de la reserva
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Fecha de entrada:</strong> {{ booking.checkin|date:"d/m/Y" }}</p>
+                            <p><strong>Fecha de salida:</strong> {{ booking.checkout|date:"d/m/Y" }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Número de noches:</strong> {{ booking.total_days }} noches</p>
+                            <p><strong>Precio total actual:</strong> {{ booking.total }} €</p>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col">
+                            <div class="alert alert-secondary mb-0">
+                                <strong>Cálculo:</strong> {{ booking.total_days }} noches × {{ booking.room.room_type.price }} € = {{ booking.total }} €
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Script para fecha mínima -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Establecer fecha mínima como hoy
+        const today = new Date().toISOString().split('T')[0];
+
+        // Actualizar min de checkout cuando cambia checkin
+        const checkinInput = document.getElementById('id_checkin');
+        const checkoutInput = document.getElementById('id_checkout');
+
+        checkinInput.addEventListener('change', function() {
+            const checkin = this.value;
+            if (checkin) {
+                checkoutInput.min = checkin;
+            }
+        });
+    });
+</script>
+{% endblock %}
