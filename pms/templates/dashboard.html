@@ -2,7 +2,7 @@
 
 {% block content %}
 <h1>Dashboard</h1>
-<div class="card">
+<div class="card mb-4">
     <h5 class="card-header">Hoy</h5>
     <div class="d-flex justify-content-evenly pt-5 pb-5">
         <div class="card text-white p-3 card-customization" style="background-color: #1000ff;">
@@ -17,10 +17,27 @@
             <h5 class="small">Huéspedes saliendo</h5>
             <h1 class="dashboard-value">{{dashboard.outcoming_guests}}</h1>
         </div>
-
         <div class="card text-white p-3 card-customization" style="background-color: #ff7f7f;">
             <h5 class="small">Total facturado</h5>
             <h1 class="dashboard-value">€ {% if dashboard.invoiced.total__sum == None %}0.00{% endif %} {{dashboard.invoiced.total__sum|floatformat:2}}</h1>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h5 class="card-header">Ocupación general</h5>
+    <div class="d-flex justify-content-center align-items-center pt-5 pb-5">
+        <div class="card text-white p-4 text-center" style="background-color: #6f42c1; min-width: 220px;">
+            <h5 class="small mb-1">% Ocupación</h5>
+            <h1 class="display-3 fw-bold mb-1">{{ dashboard.occupancy }}%</h1>
+            <p class="small mb-0 opacity-75">Reservas confirmadas / habitaciones totales</p>
+            <div class="progress mt-3" style="height: 10px;">
+                <div class="progress-bar bg-black" role="progressbar"
+                     style="width: {{ dashboard.occupancy }}%;"
+                     aria-valuenow="{{ dashboard.occupancy }}"
+                     aria-valuemin="0" aria-valuemax="100">
+                </div>
+            </div>
         </div>
     </div>
 </div>

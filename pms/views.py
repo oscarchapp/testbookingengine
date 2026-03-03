@@ -210,20 +210,24 @@ class DashboardView(View):
                     .aggregate(Sum('total'))
                     )
 
+        # get occupancy rate: confirmed bookings / total rooms
+        total_rooms = RoomModel.objects.count()
+        confirmed_bookings = Booking.objects.filter(state="NEW").count()
+        occupancy = round((confirmed_bookings / total_rooms * 100), 1) if total_rooms > 0 else 0
+
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy': occupancy,
         }
 
         context = {
             'dashboard': dashboard
         }
         return render(request, "dashboard.html", context)
-
 
 class RoomDetailsView(View):
     def get(self, request, pk):
