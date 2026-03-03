@@ -175,6 +175,60 @@ class EditBookingView(View):
             return redirect("/")
 
 
+class EditBookingDatesView(View):
+    # renders the booking dates edition form
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(initial={
+            'checkin': booking.checkin,
+            'checkout': booking.checkout,
+        })
+        context = {
+            'form': form,
+            'booking': booking,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    # validates availability and updates dates
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(request.POST)
+        if form.is_valid():
+            checkin = form.cleaned_data['checkin']
+            checkout = form.cleaned_data['checkout']
+            # check availability: any NEW booking on same room in requested dates, excluding current booking
+            conflict = (Booking.objects
+                        .filter(
+                            room=booking.room,
+                            state=Booking.NEW,
+                            checkin__lt=checkout,
+                            checkout__gt=checkin,
+                        )
+                        .exclude(id=pk)
+                        .exists())
+            if conflict:
+                context = {
+                    'form': form,
+                    'booking': booking,
+                    'error': 'No hay disponibilidad para las fechas seleccionadas.',
+                }
+                return render(request, "edit_booking_dates.html", context)
+            # recalculate total
+            total_days = (checkout - checkin).days
+            new_total = total_days * booking.room.room_type.price
+            Booking.objects.filter(id=pk).update(
+                checkin=checkin,
+                checkout=checkout,
+                total=new_total,
+            )
+            return redirect("/")
+        context = {
+            'form': form,
+            'booking': booking,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+
 class DashboardView(View):
     def get(self, request):
         from datetime import date, time, datetime
