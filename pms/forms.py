@@ -56,3 +56,32 @@ class BookingFormExcluded(ModelForm):
             'total': forms.HiddenInput(),
             'state': forms.HiddenInput(),
         }
+
+
+class BookingDatesForm(forms.Form):
+    checkin = forms.DateField(
+        label="Fecha de entrada",
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'min': datetime.today().strftime('%Y-%m-%d'),
+            'max': '2026-12-31',
+            'class': 'form-control',
+        })
+    )
+    checkout = forms.DateField(
+        label="Fecha de salida",
+        widget=forms.DateInput(attrs={
+            'type': 'date',
+            'min': datetime.today().strftime('%Y-%m-%d'),
+            'max': '2026-12-31',
+            'class': 'form-control',
+        })
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        checkin = cleaned_data.get('checkin')
+        checkout = cleaned_data.get('checkout')
+        if checkin and checkout and checkout <= checkin:
+            raise forms.ValidationError("La fecha de salida debe ser posterior a la de entrada.")
+        return cleaned_data
