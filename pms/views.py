@@ -8,6 +8,7 @@ from .form_dates import Ymd
 from .forms import *
 from .models import Room
 from .reservation_code import generate
+from .models import Room as RoomModel
 
 
 class BookingSearchView(View):
@@ -238,9 +239,13 @@ class RoomDetailsView(View):
 
 class RoomsView(View):
     def get(self, request):
-        # renders a list of rooms
+        # renders a list of rooms, with optional name filter
+        name_filter = request.GET.get('name', '').strip()
         rooms = Room.objects.all().values("name", "room_type__name", "id")
+        if name_filter:
+            rooms = rooms.filter(name__icontains=name_filter)
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'name_filter': name_filter,
         }
         return render(request, "rooms.html", context)
