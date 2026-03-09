@@ -174,6 +174,53 @@ class EditBookingView(View):
             return redirect("/")
 
 
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        if booking.state == "DEL":
+            return redirect("/")
+        form = BookingDatesForm(instance=booking)
+        context = {
+            "booking": booking,
+            "form": form,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        if booking.state == "DEL":
+            return redirect("/")
+
+        form = BookingDatesForm(request.POST, instance=booking)
+        if form.is_valid():
+            checkin = form.cleaned_data["checkin"]
+            checkout = form.cleaned_data["checkout"]
+
+            if not booking.room_id:
+                form.add_error(None, "La reserva no tiene habitación asignada.")
+            else:
+                has_conflict = (Booking.objects
+                                .filter(room_id=booking.room_id, state="NEW")
+                                .exclude(id=booking.id)
+                                .filter(checkin__lt=checkout, checkout__gt=checkin)
+                                .exists())
+                if has_conflict:
+                    form.add_error(None, "No hay disponibilidad para las fechas seleccionadas")
+                else:
+                    updated_booking = form.save(commit=False)
+                    total_days = (checkout - checkin).days
+                    updated_booking.total = total_days * booking.room.room_type.price
+                    updated_booking.save()
+                    return redirect("/")
+
+        context = {
+            "booking": booking,
+            "form": form,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+
 class DashboardView(View):
     def get(self, request):
         from datetime import date, time, datetime

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .forms import MAX_BOOKING_DATE
 from .models import Booking, Customer, Room, Room_type
 
 
@@ -144,3 +145,160 @@ class DashboardOccupancyTests(TestCase):
 
         occupancy_pct = resp.context["dashboard"]["occupancy_pct"]
         self.assertEqual(occupancy_pct, 0)
+
+
+@override_settings(
+    STATICFILES_STORAGE="django.contrib.staticfiles.storage.StaticFilesStorage"
+)
+class EditBookingDatesTests(TestCase):
+    def setUp(self):
+        self.room_type = Room_type.objects.create(
+            name="TestType",
+            price=20.0,
+            max_guests=2,
+        )
+        self.room = Room.objects.create(
+            room_type=self.room_type,
+            name="Room 1.1",
+            description="Test room",
+        )
+        self.customer = Customer.objects.create(
+            name="Test Customer",
+            email="test@example.com",
+            phone="123",
+        )
+
+    def test_get_edit_dates_page_renders(self):
+        today = date.today()
+        booking = Booking.objects.create(
+            state="NEW",
+            checkin=today + timedelta(days=1),
+            checkout=today + timedelta(days=3),
+            room=self.room,
+            guests=1,
+            customer=self.customer,
+            total=40.0,
+            code="BOOKTEST",
+        )
+
+        url = reverse("edit_booking_dates", kwargs={"pk": booking.id})
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Editar fechas")
+
+    def test_edit_dates_success_updates_dates_and_total(self):
+        today = date.today()
+        booking = Booking.objects.create(
+            state="NEW",
+            checkin=today + timedelta(days=1),
+            checkout=today + timedelta(days=3),
+            room=self.room,
+            guests=1,
+            customer=self.customer,
+            total=40.0,
+            code="BOOKTES1",
+        )
+
+        new_checkin = today + timedelta(days=2)
+        new_checkout = today + timedelta(days=5)
+        url = reverse("edit_booking_dates", kwargs={"pk": booking.id})
+        resp = self.client.post(
+            url,
+            data={
+                "checkin": new_checkin.strftime("%Y-%m-%d"),
+                "checkout": new_checkout.strftime("%Y-%m-%d"),
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.checkin, new_checkin)
+        self.assertEqual(booking.checkout, new_checkout)
+        self.assertAlmostEqual(booking.total, 60.0, places=2)  # 3 nights * 20.0
+
+    def test_edit_dates_rejects_when_room_not_available(self):
+        today = date.today()
+        booking = Booking.objects.create(
+            state="NEW",
+            checkin=today + timedelta(days=1),
+            checkout=today + timedelta(days=3),
+            room=self.room,
+            guests=1,
+            customer=self.customer,
+            total=40.0,
+            code="BOOKTES2",
+        )
+        # Another confirmed booking occupying the desired new range
+        Booking.objects.create(
+            state="NEW",
+            checkin=today + timedelta(days=4),
+            checkout=today + timedelta(days=6),
+            room=self.room,
+            guests=1,
+            customer=self.customer,
+            total=40.0,
+            code="BOOKCON1",
+        )
+
+        url = reverse("edit_booking_dates", kwargs={"pk": booking.id})
+        resp = self.client.post(
+            url,
+            data={
+                "checkin": (today + timedelta(days=5)).strftime("%Y-%m-%d"),
+                "checkout": (today + timedelta(days=7)).strftime("%Y-%m-%d"),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "No hay disponibilidad para las fechas seleccionadas")
+
+        booking.refresh_from_db()
+        self.assertEqual(booking.checkin, today + timedelta(days=1))
+        self.assertEqual(booking.checkout, today + timedelta(days=3))
+
+    def test_edit_dates_rejects_invalid_range(self):
+        today = date.today()
+        booking = Booking.objects.create(
+            state="NEW",
+            checkin=today + timedelta(days=1),
+            checkout=today + timedelta(days=3),
+            room=self.room,
+            guests=1,
+            customer=self.customer,
+            total=40.0,
+            code="BOOKTES3",
+        )
+
+        url = reverse("edit_booking_dates", kwargs={"pk": booking.id})
+        resp = self.client.post(
+            url,
+            data={
+                "checkin": (today + timedelta(days=5)).strftime("%Y-%m-%d"),
+                "checkout": (today + timedelta(days=5)).strftime("%Y-%m-%d"),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "La fecha de salida debe ser posterior a la fecha de entrada.")
+
+    def test_edit_dates_rejects_after_max_date(self):
+        today = date.today()
+        booking = Booking.objects.create(
+            state="NEW",
+            checkin=today + timedelta(days=1),
+            checkout=today + timedelta(days=3),
+            room=self.room,
+            guests=1,
+            customer=self.customer,
+            total=40.0,
+            code="BOOKTES4",
+        )
+
+        url = reverse("edit_booking_dates", kwargs={"pk": booking.id})
+        resp = self.client.post(
+            url,
+            data={
+                "checkin": MAX_BOOKING_DATE.strftime("%Y-%m-%d"),
+                "checkout": (MAX_BOOKING_DATE + timedelta(days=1)).strftime("%Y-%m-%d"),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "La fecha de salida no puede ser posterior")
