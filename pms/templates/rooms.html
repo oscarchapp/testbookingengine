@@ -2,6 +2,25 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
+
+<form method="GET" class="row g-2 align-items-end">
+    <div class="col-sm-6 col-md-4">
+        <label for="room-name-filter" class="form-label">Filtrar por nombre</label>
+        <input
+            id="room-name-filter"
+            class="form-control"
+            type="search"
+            name="name"
+            value="{{ name|default:'' }}"
+            placeholder="Ej: Room 1"
+        >
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Filtrar</button>
+        <a class="btn btn-outline-secondary" href="{% url 'rooms' %}">Limpiar</a>
+    </div>
+</form>
+
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
