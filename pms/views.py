@@ -240,6 +240,14 @@ class RoomsView(View):
     def get(self, request):
         # renders a list of rooms
         rooms = Room.objects.all().values("name", "room_type__name", "id")
+        
+        # get filter query from URL
+        query = request.GET.get('q')
+
+        # apply prefix filter
+        if query:
+            rooms = rooms.filter(name__istartswith=query)
+
         context = {
             'rooms': rooms
         }
