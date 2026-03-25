@@ -1,5 +1,5 @@
 from django.db.models import F, Q, Count, Sum
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -172,6 +172,57 @@ class EditBookingView(View):
         if customer_form.is_valid():
             customer_form.save()
             return redirect("/")
+
+
+class EditBookingDatesView(View):
+    # renders the booking dates edition form
+    def get(self, request, pk):
+        booking = get_object_or_404(
+            Booking.objects.select_related('room__room_type', 'customer'),
+            id=pk,
+        )
+        form = BookingEditDatesForm(instance=booking)
+        return render(request, "edit_booking_dates.html", {'booking': booking, 'form': form})
+
+    # validates availability and updates checkin/checkout
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = get_object_or_404(
+            Booking.objects.select_related('room__room_type'),
+            id=pk,
+        )
+        # prevent editing dates of a cancelled booking
+        if booking.state == Booking.DELETED:
+            return redirect('/')
+        form = BookingEditDatesForm(request.POST, instance=booking)
+        if form.is_valid():
+            new_checkin = form.cleaned_data['checkin']
+            new_checkout = form.cleaned_data['checkout']
+            # validate date order
+            if new_checkout <= new_checkin:
+                form.add_error('checkout', 'La fecha de salida debe ser posterior a la de entrada.')
+                return render(request, "edit_booking_dates.html", {'booking': booking, 'form': form})
+            # check room availability, excluding the current booking to avoid false conflicts
+            conflict = (
+                Booking.objects
+                .filter(
+                    room=booking.room,
+                    state=Booking.NEW,
+                    checkin__lte=new_checkout,
+                    checkout__gte=new_checkin,
+                )
+                .exclude(pk=booking.pk)
+                .exists()
+            )
+            if conflict:
+                form.add_error(None, 'No hay disponibilidad para las fechas seleccionadas.')
+                return render(request, "edit_booking_dates.html", {'booking': booking, 'form': form})
+            # apply new dates to instance in memory, then persist everything in a single query
+            form.save(commit=False)
+            booking.total = (new_checkout - new_checkin).days * booking.room.room_type.price
+            booking.save(update_fields=['checkin', 'checkout', 'total'])
+            return redirect('/')
+        return render(request, "edit_booking_dates.html", {'booking': booking, 'form': form})
 
 
 class DashboardView(View):
