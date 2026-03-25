@@ -1,0 +1,25 @@
+# Version control
+.git
+.gitignore
+
+# Environment — never bake secrets into the image
+.env
+.env.example
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Local database
+db.sqlite3
+
+# Collected static files (generated at runtime)
+staticfiles/
+
+# Editor/IDE
+.idea/
+.vscode/
+
+# Documentation
+README.md

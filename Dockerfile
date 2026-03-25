@@ -1,21 +1,25 @@
-FROM python:latest
+FROM python:3.11-alpine3.22
 
-ENV PYTHONUNBUFFERED 1
-ENV DJANGO_SETTINGS_MODULE="chapp.settings"
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    DJANGO_SETTINGS_MODULE=chapp.settings
 
-RUN mkdir /code
+# Upgrade OS packages to apply available security patches
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
+
+# Create unprivileged user early
+RUN adduser -D myuser
+
 WORKDIR /code
 
-RUN pip install --upgrade pip
+EXPOSE 8000
 
-# Install requirements
-ADD requirements.txt /code/
-RUN pip install -r requirements.txt
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --upgrade pip --no-cache-dir \
+ && pip install --no-cache-dir -r requirements.txt
 
-# Install debugpy for python debugging in VS code
-RUN pip install debugpy -t /tmp
+# Copy source with correct ownership
+COPY --chown=myuser:myuser . .
 
-ADD . /code/
-
-# create unprivileged user
-RUN adduser --disabled-password --gecos '' myuser
+USER myuser

@@ -1,2 +1,18 @@
 */__pycache__/**
+__pycache__/
+*.pyc
 .idea/
+.vscode/
+
+# Virtual environment (Option B setup)
+env/
+venv/
+
+# Environment variables — never commit secrets
+.env
+
+# Local database
+db.sqlite3
+
+# Collected static files
+staticfiles/
