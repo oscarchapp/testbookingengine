@@ -2,6 +2,18 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
+
+<div class="mb-4">
+    <input 
+        type="text" 
+        id="room-search" 
+        class="form-control" 
+        placeholder="Buscar por nombre de habitación..."
+        value="{{ request.GET.q }}"
+    >
+</div>
+
+<div id="room-list-container">
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
@@ -13,7 +25,15 @@
         </div>
         
     </div>
-    
 </div>
+
+{% empty %}
+    <div class="alert alert-warning mt-3">
+        No se han encontrado habitaciones.
+    </div>
 {% endfor %}
+</div>
+
+{% load static %}
+<script async src="{% static 'js/filter_room.js' %}"></script>
 {% endblock content%}
