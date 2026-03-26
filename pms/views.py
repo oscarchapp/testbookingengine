@@ -6,7 +6,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 
 from .form_dates import Ymd
 from .forms import *
-from .models import Room
+from .models import Room, Booking
 from .reservation_code import generate
 
 
@@ -177,6 +177,7 @@ class EditBookingView(View):
 class DashboardView(View):
     def get(self, request):
         from datetime import date, time, datetime
+        
         today = date.today()
 
         # get bookings created today
@@ -208,14 +209,21 @@ class DashboardView(View):
                     .exclude(state="DEL")
                     .aggregate(Sum('total'))
                     )
+        
+        # get occupancy percentage
+        total_rooms = Room.objects.count()
+        confirmed_bookings = Booking.objects.filter(checkin=today, state="NEW").count()
+        occupancy_perc = 0
+        if total_rooms > 0:
+            occupancy_perc = (confirmed_bookings / total_rooms) * 100
 
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy_perc': occupancy_perc
         }
 
         context = {
