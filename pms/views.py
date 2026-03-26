@@ -187,7 +187,7 @@ class DashboardView(View):
                         .filter(created__range=today_range)
                         .values("id")
                         ).count()
-
+        
         # get incoming guests
         incoming = (Booking.objects
                     .filter(checkin=today)
@@ -208,14 +208,27 @@ class DashboardView(View):
                     .exclude(state="DEL")
                     .aggregate(Sum('total'))
                     )
+        
+        # get total rooms
+        total_rooms = Room.objects.count()
 
+        if total_rooms == 0:
+            occupation_percentage = 0
+        else:
+            # get reservations in progress during today
+            confirmed_bookings_today =  Booking.objects.filter(
+                checkin__lte=today,
+                checkout__gt=today
+            ).exclude(state="DEL").count()
+            occupation_percentage = (confirmed_bookings_today / total_rooms) * 100
+            
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupation_percentage': occupation_percentage
         }
 
         context = {
