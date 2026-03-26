@@ -1,19 +1,28 @@
-{% extends "main.html"%}
-
-{% block content %}
+{% extends "main.html"%} {% block content %}
 <h1>Habitaciones del hotel</h1>
+<div class="row mt-3 mb-4">
+  <div class="col">
+    <form action="{%url 'rooms' %}" method="GET" class="form-inline">
+      <input
+        type="text"
+        name="habitaciones"
+        value="{{query}}"
+        placeholder="Buscar por nombre"
+        class="form-control d-inline-block w-auto"
+      />
+      <button type="submit" class="btn btn-outline-dark">Buscar</button>
+      <a href="{% url 'rooms' %}" class="btn btn-secondary">Borrar</a>
+    </form>
+  </div>
+</div>
+<hr />
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
-        </div>
-        
+  <div class="col p-3">
+    <div class="">{{room.name}} ({{room.room_type__name}})</div>
+    <div>
+      <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
     </div>
-    
+  </div>
 </div>
-{% endfor %}
-{% endblock content%}
+{% endfor %} {% endblock content%}
