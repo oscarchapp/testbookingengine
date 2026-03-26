@@ -9,7 +9,6 @@ from .forms import *
 from .models import Room
 from .reservation_code import generate
 
-
 class BookingSearchView(View):
     # renders search results for bookingings
     def get(self, request):
@@ -173,6 +172,45 @@ class EditBookingView(View):
             customer_form.save()
             return redirect("/")
 
+class EditBookingDatesView(View):
+    def prepare_context_from_booking_form(self, booking_form):
+        for field in booking_form.fields:
+            booking_form.fields[field].widget = forms.HiddenInput()
+
+        booking_form.fields['checkin'].widget = forms.DateInput(attrs={'type': 'date'})
+        booking_form.fields['checkout'].widget = forms.DateInput(attrs={'type': 'date'})
+        
+        return {
+            'booking_form': booking_form,
+        }
+    
+    # renders the booking edition form
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        booking_form = BookingForm(prefix="booking", instance=booking)
+
+        context = self.prepare_context_from_booking_form(booking_form=booking_form)
+
+        return render(request, "edit_booking_date.html", context)
+
+    # updates the booking form
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+
+        booking_form = BookingForm(
+            request.POST,
+            prefix="booking",
+            instance=booking
+        )
+
+        if booking_form.is_valid():
+            booking_form.save()
+            return redirect("/")
+        
+        context = self.prepare_context_from_booking_form(booking_form=booking_form)
+
+        return render(request, "edit_booking_date.html", context)
 
 class DashboardView(View):
     def get(self, request):
@@ -208,12 +246,15 @@ class DashboardView(View):
                     .exclude(state="DEL")
                     .aggregate(Sum('total'))
                     )
+        #calculating occupation percentage 
+        occupation_percentage = round(Booking.objects.filter(state="NEW").values("id").count()/Room.objects.all().count()*100,2)
 
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
+            'occupation_percentage': occupation_percentage,
             'invoiced': invoiced
 
         }

@@ -1,19 +1,29 @@
 {% extends "main.html"%}
+{% load static %}
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
-        </div>
-        
-    </div>
-    
+    <input class="form-control me-2 justify-content-end" type="search" required name="room_name_filter"
+        placeholder="Filtra por nombre de la habitación" aria-label="Search">
 </div>
-{% endfor %}
+
+<div id="rooms-container">
+    {% for room in rooms%}
+    <div class="row card mt-3 mb-3 hover-card bg-tr-250">
+        <div class="col p-3">
+            <div class="">
+                {{room.name}} ({{room.room_type__name}})
+            </div>
+            <div>
+                <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
 {% endblock content%}
+{% block extra_js %}
+
+<script src="{% static 'js/filter_room_by_name.js' %}"></script>
+{% endblock %}

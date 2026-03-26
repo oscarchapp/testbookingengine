@@ -1,0 +1,30 @@
+{% extends "main.html"%}
+
+{% block content %}
+<h1>Modificar fechas de la reserva</h1>
+<div>
+    <h5>Reservando habitación {{room.room_type}} {{room.name}}</h5>
+    <div>Datos de contacto de la reserva:</div>
+    <div class="card card-body">
+        <form method="post" action="">
+            {% csrf_token%}
+            {% for field in customer_form %}
+            <div class="row">
+                <div class="col-md-2">{{field.label_tag}}</div>
+                <div class="col-md-auto">{{field}}</div>
+            </div>
+            {% endfor %}
+
+            {% if field.errors %}
+            <div class="text-danger">
+                {{ field.errors }}
+            </div>
+            {% endif %}
+            {{booking_form}}
+            <div class="mt-1">
+                <input class="btn btn-primary" type="submit" value="Confirmar reserva">
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock content%}
