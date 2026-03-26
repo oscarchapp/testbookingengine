@@ -1,8 +1,9 @@
 from django.db.models import F, Q, Count, Sum
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.contrib import messages
 
 from .form_dates import Ymd
 from .forms import *
@@ -244,3 +245,32 @@ class RoomsView(View):
             'rooms': rooms
         }
         return render(request, "rooms.html", context)
+
+
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking, id=pk)
+        form = EditBookingDatesForm(prefix="booking", instance=booking)
+        return render(request, "edit_booking_date.html", {'form': form, 'booking': booking})
+    
+    def post(self, request, pk):
+        booking = get_object_or_404(Booking, id=pk)
+        form = EditBookingDatesForm(request.POST, instance=booking)
+
+        if form.is_valid():
+            new_checkin = form.cleaned_data['checkin']
+            new_checkout = form.cleaned_data['checkout']
+
+            overlap = Booking.objects.filter(
+                room=booking.room, state='NEW'
+                ).exclude(id=pk).filter(Q(checkin__lt=new_checkout, checkout__gt=new_checkin)
+                ).exists()
+            
+            if overlap:
+                messages.error(request, "No hay disponibilidad para las fechas seleccionadas.")
+                return render(request, "edit_booking_date.html", {'form': form, 'booking': booking})
+            
+            form.save()
+            return redirect("home")
+        
+        return render(request, "edit_booking_date.html", {'form': form, 'booking': booking})

@@ -1,0 +1,15 @@
+{% extends "main.html"%} {% block content %}
+<h1>Editar fecha de la reserva: {{ booking.code }}</h1>
+<div class="card card-body mt-3">
+  {% if messages %} {% for message in messages %}
+  <div class="alert alert-danger">{{message}}</div>
+  {% endfor %} {% endif %}
+
+  <form method="POST">
+    {% csrf_token %} {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Guardar</button>
+    <a href="{% url 'home' %}" class="btn btn-secondary">Cancelar</a>
+  </form>
+</div>
+
+{% endblock content%}
