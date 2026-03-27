@@ -2,8 +2,12 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
+
+{% include "components/live_search.html" with target_id="rooms-list" %}
+
+<div id="rooms-list">
+{% for room in rooms %}
+<div class="row card mt-3 mb-3 hover-card bg-tr-250" data-search="{{ room.name }} {{ room.room_type__name }}">
     <div class="col p-3">
         <div class="">
             {{room.name}} ({{room.room_type__name}})
@@ -11,9 +15,8 @@
         <div>
             <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
         </div>
-        
     </div>
-    
 </div>
 {% endfor %}
+</div>
 {% endblock content%}
