@@ -1,0 +1,44 @@
+{% extends "main.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Editar Fechas de la Reserva: {{ booking.code }}</h2>
+    <hr>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card card-body">
+                <p><strong>Habitación:</strong> {{ booking.room.name }}</p>
+                <p><strong>Fechas actuales:</strong> {{ booking.checkin }} a {{ booking.checkout }}</p>
+                
+                <form method="POST" action="">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Entrada (Check-in)</label>
+                        {{ form.checkin }}
+                        {{ form.checkin.errors }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Salida (Check-out)</label>
+                        {{ form.checkout }}
+                        {{ form.checkout.errors }}
+                    </div>
+
+                    <a href="{% url 'home' %}" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

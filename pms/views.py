@@ -1,5 +1,5 @@
 from django.db.models import F, Q, Count, Sum
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -244,3 +244,32 @@ class RoomsView(View):
             'rooms': rooms
         }
         return render(request, "rooms.html", context)
+
+
+class EditBookingDateView(View):
+    # renders the booking date edition form
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        form = EditBookingDateForm(instance=booking)
+        
+        context = {
+            'form': form,
+            'booking': booking
+        }
+        return render(request, 'edit_booking_date.html', context)
+
+    # processes the form and updates the dates
+    def post(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        form = EditBookingDateForm(request.POST, instance=booking)
+        
+        if form.is_valid():
+            form.save()
+            return redirect('/') 
+            
+        # re-render if form data is invalid
+        context = {
+            'form': form,
+            'booking': booking
+        }
+        return render(request, 'edit_booking_date.html', context)
