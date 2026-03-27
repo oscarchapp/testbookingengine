@@ -74,7 +74,7 @@
 
                     {% if booking.state != "DEL" %}
                     <a href="{% url 'edit_booking_date' pk=booking.id%} ">Editar Fecha de la Reserva</a>
-                    <a href="{% url 'delete_booking' pk=booking.id%} " >Cancelar reserva</a>
+                    <a class="text-danger" href="{% url 'delete_booking' pk=booking.id%} " >Cancelar reserva</a>
                     {% endif %}
                 </div>
 
