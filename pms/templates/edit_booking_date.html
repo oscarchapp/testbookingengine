@@ -1,0 +1,35 @@
+{% extends "main.html"%}
+
+{% block content %}
+<h1>Editar fechas</h1>
+<div class="card card-body">
+    <form action="" method="post">
+        {% csrf_token %}
+        {% for field in date_form %}
+        <div class="row mb-3">
+            <div class="col-md-2">
+                {{field.label_tag}}
+            </div>
+            <div class="col-md-4">
+                {{field}}
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if date_form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+            {% for error in date_form.non_field_errors %}
+            {{error}}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="row">
+            <div class="col">
+                <a class="btn btn-outline-primary" href="{% url 'home' %}">Cancelar</a>
+                <button class="btn btn-primary" type="submit">Guardar fechas</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock content %}

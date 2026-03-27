@@ -1,13 +1,14 @@
 from datetime import date, datetime, time
 from django.db.models import Sum
+from django.utils.timezone import make_aware
 from ..models import Booking, Room
  
 
 def get_dashboard_data():
     today = date.today()
 
-    today_min = datetime.combine(today, time.min)
-    today_max = datetime.combine(today, time.max)
+    today_min = make_aware(datetime.combine(today, time.min))
+    today_max = make_aware(datetime.combine(today, time.max))
     today_range = (today_min, today_max)
 
     # bookings created today
