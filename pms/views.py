@@ -7,6 +7,7 @@ from .form_dates import Ymd
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.utils.decorators import method_decorator
 from .reservation_code import generate
+from .services.dashboard_service import get_dashboard_data
 # Create your views here.
 
 class BookingSearchView(View):
@@ -173,53 +174,11 @@ class EditBookingView(View):
             return redirect("/")
 
 class DashboardView(View):
-    def get(self,request):
-        from datetime import date, time, datetime
-        today=date.today()
-
-        #get bookings created today
-        today_min = datetime.combine(today, time.min)
-        today_max = datetime.combine(today, time.max)
-        today_range=(today_min, today_max)
-        new_bookings = (Booking.objects
-            .filter(created__range=today_range)
-            .values("id")
-            ).count()
-
-        #get incoming guests
-        incoming = (Booking.objects
-            .filter(checkin=today)
-            .exclude(state="DEL")
-            .values("id")
-            ).count()
-
-        #get outcoming guests
-        outcoming = (Booking.objects
-            .filter(checkout=today)
-            .exclude(state="DEL")
-            .values("id")
-            ).count()
-        
-        #get outcoming guests
-        invoiced = (Booking.objects
-            .filter(created__range=today_range)
-            .exclude(state="DEL")
-            .aggregate(Sum('total'))
-        )
-
-        #preparing context data
-        dashboard = {
-            'new_bookings':new_bookings,
-            'incoming_guests':incoming,
-            'outcoming_guests':outcoming,
-            'invoiced':invoiced
-
-        }
-        print(dashboard)
+    def get(self, request):
         context = {
-            'dashboard':dashboard
+            'dashboard': get_dashboard_data()
         }
-        return render(request,"dashboard.html",context)
+        return render(request, "dashboard.html", context)
 
 class RoomDetailsView(View):
     def get(self,request,pk):
