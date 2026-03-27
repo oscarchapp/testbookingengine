@@ -56,3 +56,39 @@ class BookingFormExcluded(ModelForm):
             'total': forms.HiddenInput(),
             'state': forms.HiddenInput(),
         }
+
+class EditBookingDateForm(ModelForm):
+    class Meta:
+        model = Booking
+        fields = ['checkin', 'checkout']
+        widgets = {
+            'checkin': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'checkout': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        checkin = cleaned_data.get("checkin")
+        checkout = cleaned_data.get("checkout")
+
+        if checkin and checkout:
+            # Basic validation
+            if checkin >= checkout:
+                raise forms.ValidationError("La fecha de salida debe ser posterior a la de entrada.")
+
+            # Check availability 
+            overlapping_bookings = Booking.objects.filter(
+                room=self.instance.room, 
+                checkin__lt=checkout,    
+                checkout__gt=checkin    
+            ).exclude(
+                id=self.instance.id  # exclude same reservation
+            ).exclude(
+                state='DEL'              
+            )
+
+            if overlapping_bookings.exists():
+
+                raise forms.ValidationError("No hay disponibilidad para las fechas seleccionadas")
+
+        return cleaned_data
