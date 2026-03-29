@@ -6,6 +6,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 
 from .form_dates import Ymd
 from .forms import *
+from .forms import EditBookingDatesForm
 from .models import Room
 from .reservation_code import generate
 
@@ -172,6 +173,43 @@ class EditBookingView(View):
         if customer_form.is_valid():
             customer_form.save()
             return redirect("/")
+
+
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = EditBookingDatesForm(initial={
+            'checkin': booking.checkin,
+            'checkout': booking.checkout,
+        })
+        context = {'form': form, 'booking': booking}
+        return render(request, "edit_booking_dates.html", context)
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = EditBookingDatesForm(request.POST)
+        if form.is_valid():
+            checkin = form.cleaned_data['checkin']
+            checkout = form.cleaned_data['checkout']
+            # Check room availability excluding the current booking
+            conflicting = Booking.objects.filter(
+                room=booking.room,
+                state="NEW",
+                checkin__lt=checkout,
+                checkout__gt=checkin,
+            ).exclude(id=booking.id).exists()
+            if conflicting:
+                form.add_error(None, "No hay disponibilidad para las fechas seleccionadas")
+            else:
+                booking.checkin = checkin
+                booking.checkout = checkout
+                total_days = (checkout - checkin).days
+                booking.total = total_days * booking.room.room_type.price
+                booking.save()
+                return redirect("/")
+        context = {'form': form, 'booking': booking}
+        return render(request, "edit_booking_dates.html", context)
 
 
 class DashboardView(View):

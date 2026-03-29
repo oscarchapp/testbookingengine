@@ -43,6 +43,11 @@ class BookingForm(ModelForm):
         }
 
 
+class EditBookingDatesForm(forms.Form):
+    checkin = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}), label="Fecha de entrada")
+    checkout = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}), label="Fecha de salida")
+
+
 class BookingFormExcluded(ModelForm):
     class Meta:
         model = Booking
