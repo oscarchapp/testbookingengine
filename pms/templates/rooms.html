@@ -2,6 +2,21 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
+
+<form method="get" action="{% url 'rooms' %}" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="name" class="form-control" placeholder="Buscar por nombre de habitación" value="{{ search_query }}">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        {% if search_query %}
+        <a href="{% url 'rooms' %}" class="btn btn-outline-secondary">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if rooms|length == 0 %}
+<div class="alert alert-warning">No se encontraron habitaciones.</div>
+{% endif %}
+
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
@@ -11,9 +26,9 @@
         <div>
             <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
         </div>
-        
+
     </div>
-    
+
 </div>
 {% endfor %}
 {% endblock content%}
