@@ -202,20 +202,25 @@ class DashboardView(View):
                      .values("id")
                      ).count()
 
-        # get outcoming guests
+        # get invoiced total
         invoiced = (Booking.objects
                     .filter(created__range=today_range)
                     .exclude(state="DEL")
                     .aggregate(Sum('total'))
                     )
 
+        # calculate occupancy percentage
+        total_rooms = Room.objects.count()
+        confirmed_bookings = Booking.objects.filter(state="NEW").count()
+        occupancy = round((confirmed_bookings / total_rooms) * 100, 2) if total_rooms > 0 else 0
+
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy': occupancy,
         }
 
         context = {
