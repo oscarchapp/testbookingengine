@@ -209,13 +209,20 @@ class DashboardView(View):
                     .aggregate(Sum('total'))
                     )
 
+        # get occupancy percentage
+        total_rooms = Room.objects.count()
+        total_confirmed_bookings = Booking.objects.filter(state="NEW").count()
+        occupancy_percentage = 0
+        if total_rooms > 0:
+            occupancy_percentage = (total_confirmed_bookings / total_rooms) * 100 # use formula to calculate occupancy percentage (Cantidad total de reservas en estado confirmada / número de habitaciones existentes.)
+
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
+            'occupancy_percentage': round(occupancy_percentage, 2)
         }
 
         context = {
