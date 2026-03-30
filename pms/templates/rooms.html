@@ -2,18 +2,45 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+
+<!-- Search Form -->
+<div class="card mb-4 mt-3">
+    <div class="card-body">
+        <form method="get" action="{% url 'rooms' %}">
+            <div class="row">
+                <div class="col-md-8">
+                    {{ form.search }}
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary">Buscar</button>
+                    {% if search_query %}
+                        <a href="{% url 'rooms' %}" class="btn btn-secondary">Limpiar</a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+        {% if search_query %}
+            <div class="mt-2">
+                <small class="text-muted">Buscando: "{{ search_query }}" - {{ rooms|length }} resultado(s) encontrado(s)</small>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Room List -->
+{% if rooms %}
+    {% for room in rooms%}
+    <div class="row card mt-3 mb-3 hover-card bg-tr-250">
+        <div class="col p-3">
+            <div class="">
+                {{room.name}} ({{room.room_type__name}})
+            </div>
+            <div>
+                <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+            </div>
+            
         </div>
         
     </div>
-    
-</div>
-{% endfor %}
+    {% endfor %}
 {% endblock content%}
