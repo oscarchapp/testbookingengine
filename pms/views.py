@@ -238,9 +238,21 @@ class RoomDetailsView(View):
 
 class RoomsView(View):
     def get(self, request):
-        # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        # Get search query from GET parameters (received from the search form in the template)
+        search_query = request.GET.get('search', '').strip()
+        
+        # Filter rooms by name if search query exists
+        if search_query:
+            rooms = Room.objects.filter(name__icontains=search_query).values("name", "room_type__name", "id")
+        else:
+            rooms = Room.objects.all().values("name", "room_type__name", "id")
+        
+        # Initialize form with search query to keep it in the input field
+        form = RoomFilterForm(initial={'search': search_query})
+        
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'form': form,
+            'search_query': search_query
         }
         return render(request, "rooms.html", context)
