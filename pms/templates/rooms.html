@@ -43,4 +43,9 @@
         
     </div>
     {% endfor %}
+{% else %}
+    <div class="alert alert-info">
+        No se encontraron habitaciones{% if search_query %} que coincidan con "{{ search_query }}"{% endif %}.
+    </div>
+{% endif %}
 {% endblock content%}
