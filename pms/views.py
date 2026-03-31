@@ -151,6 +151,47 @@ class DeleteBookingView(View):
         return redirect("/")
 
 
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(instance=booking)
+        context = {'form': form, 'booking': booking}
+        return render(request, "edit_booking_dates.html", context)
+
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(request.POST, instance=booking)
+        if form.is_valid():
+            checkin = form.cleaned_data['checkin']
+            checkout = form.cleaned_data['checkout']
+            # check availability excluding the current booking
+            conflict = (Booking.objects
+                        .filter(
+                            room=booking.room,
+                            state=Booking.NEW,
+                            checkin__lt=checkout,
+                            checkout__gt=checkin,
+                        )
+                        .exclude(id=pk)
+                        .exists())
+            if conflict:
+                context = {
+                    'form': form,
+                    'booking': booking,
+                    'error': 'No hay disponibilidad para las fechas seleccionadas'
+                }
+                return render(request, "edit_booking_dates.html", context)
+            # recalculate total
+            total_days = (checkout - checkin).days
+            booking.checkin = checkin
+            booking.checkout = checkout
+            booking.total = total_days * booking.room.room_type.price
+            booking.save()
+            return redirect('/')
+        context = {'form': form, 'booking': booking}
+        return render(request, "edit_booking_dates.html", context)
+
+
 class EditBookingView(View):
     # renders the booking edition form
     def get(self, request, pk):

@@ -43,6 +43,16 @@ class BookingForm(ModelForm):
         }
 
 
+class BookingDatesForm(ModelForm):
+    class Meta:
+        model = Booking
+        fields = ['checkin', 'checkout']
+        widgets = {
+            'checkin': forms.DateInput(attrs={'type': 'date', 'min': datetime.today().strftime('%Y-%m-%d')}),
+            'checkout': forms.DateInput(attrs={'type': 'date', 'min': datetime.today().strftime('%Y-%m-%d')}),
+        }
+
+
 class BookingFormExcluded(ModelForm):
     class Meta:
         model = Booking
