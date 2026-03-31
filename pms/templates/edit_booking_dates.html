@@ -1,0 +1,53 @@
+{% extends "main.html"%}
+
+{% block content %}
+<div class="row d-flex justify-content-center">
+    <div class="col-12 col-md-6 col-lg-5 p-5 card shadow mt-5">
+        <h3 class="mb-4">Editar Fechas - Reserva {{booking.code}}</h3>
+        
+        <div class="mb-3">
+            <p><strong>Habitación:</strong> {{ booking.room.name }} ({{ booking.room.room_type.name }})</p>
+            <p><strong>Cliente:</strong> {{ booking.customer.name }}</p>
+            <p><strong>Precio por noche:</strong> €{{ booking.room.room_type.price }}</p>
+        </div>
+        
+        <form method="POST">
+            {% csrf_token %}
+            {% for hidden in form.hidden_fields %}
+              {{ hidden }}
+            {% endfor %}
+
+            <div class="mb-3 mt-3">
+                <label for="{{ form.checkin.id_for_label }}" class="form-label">{{ form.checkin.label }}</label>
+                {{ form.checkin }}
+                {% if form.checkin.errors %}
+                <div class="text-danger mt-1">
+                    {{ form.checkin.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="mb-3">
+                <label for="{{ form.checkout.id_for_label }}" class="form-label">{{ form.checkout.label }}</label>
+                {{ form.checkout }}
+                {% if form.checkout.errors %}
+                <div class="text-danger mt-1">
+                    {{ form.checkout.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors.0 }}
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% url 'home' %}" class="btn btn-outline-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock content%}
