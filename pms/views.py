@@ -186,6 +186,7 @@ class DashboardView(View):
         today_range = (today_min, today_max)
         new_bookings = (Booking.objects
                         .filter(created__range=today_range)
+                        .exclude(state=Booking.DELETED)
                         .count()
                         )
 
