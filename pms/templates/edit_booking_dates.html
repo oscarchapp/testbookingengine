@@ -1,0 +1,24 @@
+{% extends "main.html" %}
+
+{% block content %}
+<h1>Editar fechas de reserva</h1>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <div>
+        {{ form.checkin.label_tag }}
+        {{ form.checkin }}
+        {{ form.checkin.errors }}
+    </div>
+
+    <div>
+        {{ form.checkout.label_tag }}
+        {{ form.checkout }}
+        {{ form.checkout.errors }}
+    </div>
+
+    <button type="submit">Guardar</button>
+</form>
+{% endblock content %}
