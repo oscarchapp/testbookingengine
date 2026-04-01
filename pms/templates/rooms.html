@@ -2,6 +2,17 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
+
+<form method="get" class="mb-3">
+    <div class="row">
+        <div class="col">
+            {{ form.name }}
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a href="{% url 'rooms' %}" class="btn btn-secondary">Limpiar</a>
+        </div>
+    </div>
+</form>
+
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
