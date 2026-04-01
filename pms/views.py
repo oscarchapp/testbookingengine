@@ -3,6 +3,8 @@ from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
+from django.urls import reverse
+from django.contrib import messages
 
 from .form_dates import Ymd
 from .forms import *
@@ -254,3 +256,31 @@ class RoomsView(View):
             'search': search
         }
         return render(request, "rooms.html", context)
+
+
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        # renders the booking dates edition form
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(instance=booking)
+        return render(request, "edit_booking_dates.html", {"form": form, "booking": booking})
+
+    def post(self, request, pk):
+        # Update check-in and check-out dates, validating availability
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(request.POST, instance=booking)
+        if form.is_valid():
+            checkin = form.cleaned_data['checkin']
+            checkout = form.cleaned_data['checkout']
+            overlap = Booking.objects.filter(
+                room=booking.room,
+                state="NEW",
+                checkin__lt=checkout,
+                checkout__gt=checkin
+            ).exclude(id=booking.id).exists()
+            if overlap:
+                messages.error(request, "No hay disponibilidad para las fechas seleccionadas")
+                return render(request, "edit_booking_dates.html", {"form": form, "booking": booking})
+            form.save()
+            return redirect(reverse("home"))
+        return render(request, "edit_booking_dates.html", {"form": form, "booking": booking})

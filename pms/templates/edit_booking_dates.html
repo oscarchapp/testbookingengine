@@ -1,0 +1,28 @@
+{% extends "main.html" %}
+
+{% block content %}
+<h1>Editar fechas de reserva</h1>
+<div class="card card-body">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="mb-3">
+            {{ form.checkin.label_tag }}
+            {{ form.checkin }}
+            {{ form.checkin.errors }}
+        </div>
+        <div class="mb-3">
+            {{ form.checkout.label_tag }}
+            {{ form.checkout }}
+            {{ form.checkout.errors }}
+        </div>
+        <a href="{% url 'home' %}" class="btn btn-outline-primary">Volver</a>
+        <button type="submit" class="btn btn-primary">Guardar fechas</button>
+    </form>
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-danger mt-2">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endblock content %}
