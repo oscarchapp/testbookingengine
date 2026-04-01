@@ -1,3 +1,5 @@
+from datetime import date, time, datetime
+
 from django.db.models import F, Q, Count, Sum
 from django.shortcuts import render, redirect
 from django.utils.decorators import method_decorator
@@ -176,7 +178,6 @@ class EditBookingView(View):
 
 class DashboardView(View):
     def get(self, request):
-        from datetime import date, time, datetime
         today = date.today()
 
         # get bookings created today
@@ -185,27 +186,27 @@ class DashboardView(View):
         today_range = (today_min, today_max)
         new_bookings = (Booking.objects
                         .filter(created__range=today_range)
-                        .values("id")
-                        ).count()
+                        .count()
+                        )
 
         # get incoming guests
         incoming = (Booking.objects
                     .filter(checkin=today)
-                    .exclude(state="DEL")
-                    .values("id")
-                    ).count()
+                    .exclude(state=Booking.DELETED)
+                    .count()
+                    )
 
         # get outcoming guests
         outcoming = (Booking.objects
                      .filter(checkout=today)
-                     .exclude(state="DEL")
-                     .values("id")
-                     ).count()
+                     .exclude(state=Booking.DELETED)
+                     .count()
+                     )
 
-        # get outcoming guests
+        # get invoiced total
         invoiced = (Booking.objects
                     .filter(created__range=today_range)
-                    .exclude(state="DEL")
+                    .exclude(state=Booking.DELETED)
                     .aggregate(Sum('total'))
                     )
 
@@ -214,15 +215,13 @@ class DashboardView(View):
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
-
+            'invoiced': invoiced,
         }
 
         context = {
             'dashboard': dashboard
         }
         return render(request, "dashboard.html", context)
-
 
 class RoomDetailsView(View):
     def get(self, request, pk):
