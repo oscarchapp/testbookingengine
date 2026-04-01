@@ -20,6 +20,16 @@ class RoomSearchForm(ModelForm):
         }
 
 
+class RoomFilterForm(forms.Form):
+    name = forms.CharField(
+        required=False,
+        label="Nombre",
+        widget=forms.TextInput(
+            attrs={"placeholder": "Nombre de la habitación"}
+        ),
+    )
+
+
 class CustomerForm(ModelForm):
     class Meta:
         model = Customer
