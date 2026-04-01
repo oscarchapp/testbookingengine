@@ -239,7 +239,7 @@ class RoomDetailsView(View):
 class RoomsView(View):
     def get(self, request):
         form = RoomFilterForm(request.GET or None)
-        rooms_qs = Room.objects.all()
+        rooms_qs = Room.objects.all().order_by("name", "id")
 
         if form.is_valid():
             name = (form.cleaned_data.get("name") or "").strip()
