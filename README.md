@@ -26,20 +26,24 @@ To deploy this project locally run
 
 ### Using Docker
 ```bash
-    docker compose -f docker-compose.yml up
+docker compose build
+docker compose up
 ```
 
 ### Using Virtualenv
 
 ```bash
-    pip install virtualenv
-    virtualenv pms
-    source pms/bin/activate
-    pip install django
-    git clone https://github.com/vsa-ok/chapp_pms
-    cd chapp_pms
-    pipenv sync
-    python manage.py runserver
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+```
+
+### Running Tests
+
+```bash
+python manage.py test
 ```
 
 ### Django admin (/admin)
