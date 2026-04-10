@@ -1,19 +1,24 @@
 {% extends "main.html"%}
 
 {% block content %}
-<h1>Habitaciones del hotel</h1>
+  <h1>Habitaciones del hotel</h1>
+  <form method="get">
+    <input type="text" name="name" value="{{ search }}" placeholder="Buscar habitación">
+    <button type="submit">Buscar</button>
+  </form>
 {% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
-        </div>
-        
-    </div>
-    
-</div>
+  <div class="row card mt-3 mb-3 hover-card bg-tr-250">
+      <div class="col p-3">
+          <div class="">
+              {{room.name}} ({{room.room_type__name}})
+          </div>
+          <div>
+              <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+          </div>
+
+      </div>
+  </div>
+  {% empty %}
+    <p>No hay habitaciones que coincidan con la búsqueda.</p>
 {% endfor %}
 {% endblock content%}

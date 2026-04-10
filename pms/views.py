@@ -236,11 +236,24 @@ class RoomDetailsView(View):
         return render(request, "room_detail.html", context)
 
 
+
 class RoomsView(View):
+    """
+    Renders the rooms list and optionally filters it by room name.
+    Receives the optional 'name' parameter from the GET request.
+    Returns the 'rooms.html' template with the filtered rooms and
+    the current search value in the context.
+    """
     def get(self, request):
+        search = request.GET.get("name", "").strip()
+        rooms = Room.objects.all()
         # renders a list of rooms
+        if search:
+            rooms = rooms.filter(name__icontains=search)
+
         rooms = Room.objects.all().values("name", "room_type__name", "id")
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'search': search
         }
         return render(request, "rooms.html", context)
