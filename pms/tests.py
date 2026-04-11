@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.test import TestCase, Client
 from django.urls import reverse
 
@@ -159,3 +161,152 @@ class DashboardOccupancyTest(TestCase):
         self.assertEqual(response.context["dashboard"]["occupancy_rate"], 100)
 
 
+class EditBookingDatesViewTest(TestCase):
+    """Integration tests for the booking date editing feature."""
+
+    @classmethod
+    def setUpTestData(cls):
+        room_type = Room_type.objects.create(name="Estándar", price=100.0, max_guests=2)
+        customer = Customer.objects.create(name="Luis Pérez", email="luis@example.com", phone="611000000")
+
+        cls.room = Room.objects.create(name="Hab 201", description="", room_type=room_type)
+        cls.other_room = Room.objects.create(name="Hab 202", description="", room_type=room_type)
+
+        # The booking we will edit in most tests
+        cls.booking = Booking.objects.create(
+            checkin=date(2026, 6, 1),
+            checkout=date(2026, 6, 5),
+            room=cls.room,
+            guests=1,
+            customer=customer,
+            total=400.0,
+            code="EDIT0001",
+            state=Booking.NEW,
+        )
+
+        # An overlapping booking on the same room (by a different customer)
+        cls.blocking_booking = Booking.objects.create(
+            checkin=date(2026, 6, 10),
+            checkout=date(2026, 6, 15),
+            room=cls.room,
+            guests=1,
+            customer=customer,
+            total=500.0,
+            code="EDIT0002",
+            state=Booking.NEW,
+        )
+
+        # A cancelled booking on the same room — must NOT block dates
+        cls.cancelled_booking = Booking.objects.create(
+            checkin=date(2026, 7, 1),
+            checkout=date(2026, 7, 5),
+            room=cls.room,
+            guests=1,
+            customer=customer,
+            total=400.0,
+            code="EDIT0003",
+            state=Booking.DELETED,
+        )
+
+    def setUp(self):
+        self.client = Client()
+        self.url = reverse("edit_booking_dates", kwargs={"pk": self.booking.pk})
+
+    # --- GET ---
+
+    def test_get_returns_200(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+
+    def test_get_prepopulates_form_with_current_dates(self):
+        response = self.client.get(self.url)
+        form = response.context["form"]
+        self.assertEqual(form.initial["checkin"], self.booking.checkin)
+        self.assertEqual(form.initial["checkout"], self.booking.checkout)
+
+    # --- successful update ---
+
+    def test_successful_date_change_redirects_to_home(self):
+        response = self.client.post(self.url, {"checkin": "2026-08-01", "checkout": "2026-08-05"})
+        self.assertRedirects(response, reverse("home"))
+
+    def test_successful_date_change_persists_in_db(self):
+        self.client.post(self.url, {"checkin": "2026-08-01", "checkout": "2026-08-05"})
+        self.booking.refresh_from_db()
+        self.assertEqual(str(self.booking.checkin), "2026-08-01")
+        self.assertEqual(str(self.booking.checkout), "2026-08-05")
+
+    def test_successful_date_change_recalculates_total(self):
+        # 4 nights × 100 €/night = 400 €
+        self.client.post(self.url, {"checkin": "2026-08-01", "checkout": "2026-08-05"})
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.total, 400.0)
+
+    def test_editing_same_dates_is_allowed(self):
+        """A booking must not conflict with itself."""
+        response = self.client.post(self.url, {"checkin": "2026-06-01", "checkout": "2026-06-05"})
+        self.assertRedirects(response, reverse("home"))
+
+    # --- overlap validation ---
+
+    def test_overlap_with_other_booking_is_blocked(self):
+        # Tries to move into the window occupied by blocking_booking (2026-06-10 / 2026-06-15)
+        response = self.client.post(self.url, {"checkin": "2026-06-12", "checkout": "2026-06-14"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            None,
+            "No hay disponibilidad para las fechas seleccionadas.",
+        )
+
+    def test_partial_overlap_at_start_is_blocked(self):
+        response = self.client.post(self.url, {"checkin": "2026-06-08", "checkout": "2026-06-12"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            None,
+            "No hay disponibilidad para las fechas seleccionadas.",
+        )
+
+    def test_partial_overlap_at_end_is_blocked(self):
+        response = self.client.post(self.url, {"checkin": "2026-06-13", "checkout": "2026-06-17"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            None,
+            "No hay disponibilidad para las fechas seleccionadas.",
+        )
+
+    def test_cancelled_booking_does_not_block_dates(self):
+        # cancelled_booking sits on 2026-07-01 / 2026-07-05 — must be ignored
+        response = self.client.post(self.url, {"checkin": "2026-07-01", "checkout": "2026-07-05"})
+        self.assertRedirects(response, reverse("home"))
+
+    # --- date constraint validation ---
+
+    def test_checkout_before_checkin_is_invalid(self):
+        response = self.client.post(self.url, {"checkin": "2026-09-10", "checkout": "2026-09-05"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            None,
+            "La fecha de check-out debe ser posterior al check-in.",
+        )
+
+    def test_checkout_same_as_checkin_is_invalid(self):
+        response = self.client.post(self.url, {"checkin": "2026-09-10", "checkout": "2026-09-10"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            None,
+            "La fecha de check-out debe ser posterior al check-in.",
+        )
+
+    def test_checkout_beyond_max_date_is_invalid(self):
+        response = self.client.post(self.url, {"checkin": "2026-12-30", "checkout": "2027-01-02"})
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            None,
+            "La fecha máxima de check-out es 31/12/2026.",
+        )

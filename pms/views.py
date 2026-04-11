@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 
 from django.db.models import F, Q, Count, Sum
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -174,6 +174,35 @@ class EditBookingView(View):
         if customer_form.is_valid():
             customer_form.save()
             return redirect("/")
+
+
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        form = BookingDatesForm(
+            initial={"checkin": booking.checkin, "checkout": booking.checkout},
+            room=booking.room,
+            booking_id=booking.pk,
+        )
+        return render(request, "edit_booking_dates.html", {"form": form, "booking": booking})
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        form = BookingDatesForm(
+            request.POST,
+            room=booking.room,
+            booking_id=booking.pk,
+        )
+        if form.is_valid():
+            checkin = form.cleaned_data["checkin"]
+            checkout = form.cleaned_data["checkout"]
+            booking.checkin = checkin
+            booking.checkout = checkout
+            booking.total = (checkout - checkin).days * booking.room.room_type.price
+            booking.save()
+            return redirect("home")
+        return render(request, "edit_booking_dates.html", {"form": form, "booking": booking})
 
 
 class DashboardView(View):
