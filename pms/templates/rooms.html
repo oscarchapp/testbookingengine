@@ -1,19 +1,53 @@
 {% extends "main.html"%}
 
 {% block content %}
-<h1>Habitaciones del hotel</h1>
-{% for room in rooms%}
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <h1 class="mb-0">Habitaciones del hotel</h1>
+</div>
+
+<form method="GET" action="" class="mb-4">
+    <div class="input-group">
+        <input
+            type="search"
+            name="q"
+            class="form-control"
+            placeholder="Buscar por nombre de habitación…"
+            value="{{ query }}"
+            aria-label="Buscar habitación"
+            autocomplete="off"
+        >
+        <button class="btn btn-primary" type="submit">
+            <i class="bi bi-search me-1"></i> Buscar
+        </button>
+        {% if query %}
+        <a href="{% url 'rooms' %}" class="btn btn-outline-secondary">Limpiar</a>
+        {% endif %}
+    </div>
+</form>
+
+{% if query %}
+<p class="text-muted small mb-3">
+    {% if rooms %}
+        {{ rooms|length }} resultado{{ rooms|length|pluralize:"s" }} para "<strong>{{ query }}</strong>"
+    {% else %}
+        No se encontraron habitaciones para "<strong>{{ query }}</strong>".
+    {% endif %}
+</p>
+{% endif %}
+
+{% for room in rooms %}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
+        <div>{{ room.name }} ({{ room.room_type__name }})</div>
         <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+            <a href="{% url 'room_details' pk=room.id %}">Ver detalles</a>
         </div>
-        
     </div>
-    
 </div>
+{% empty %}
+{% if not query %}
+<p class="text-muted mt-4">No hay habitaciones registradas.</p>
+{% endif %}
 {% endfor %}
-{% endblock content%}
+{% endblock content %}
+
