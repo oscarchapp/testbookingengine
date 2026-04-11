@@ -56,3 +56,22 @@ class BookingFormExcluded(ModelForm):
             'total': forms.HiddenInput(),
             'state': forms.HiddenInput(),
         }
+
+class BookingDatesForm(forms.ModelForm):
+    class Meta:
+        model = Booking
+        fields = ["checkin", "checkout"]
+
+   # Receives the check-in and check-out dates for a booking.
+   # Checks that the selected date range is valid.
+   # Returns cleaned data when the form is valid, or errors if validation fails.
+
+    def clean(self):
+        cleaned_data = super().clean()
+        checkin = cleaned_data.get("checkin")
+        checkout = cleaned_data.get("checkout")
+
+        if checkin and checkout and checkout <= checkin:
+            raise forms.ValidationError("La fecha de salida debe ser posterior a la fecha de entrada.")
+
+        return cleaned_data

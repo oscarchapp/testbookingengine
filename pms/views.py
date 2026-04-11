@@ -173,6 +173,45 @@ class EditBookingView(View):
             customer_form.save()
             return redirect("/")
 
+class EditBookingDatesView(View):
+    # renders the booking dates edition form
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(instance=booking)
+
+        context = {
+            "booking": booking,
+            "form": form,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    # updates the booking dates after validating room availability
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        form = BookingDatesForm(request.POST, instance=booking)
+
+        if form.is_valid():
+            checkin = form.cleaned_data["checkin"]
+            checkout = form.cleaned_data["checkout"]
+
+            conflicting_bookings = Booking.objects.filter(
+                room=booking.room,
+                checkin__lt=checkout,
+                checkout__gt=checkin,
+                state="NEW"
+            ).exclude(id=booking.id)
+
+            if conflicting_bookings.exists():
+                form.add_error(None, "No hay disponibilidad para las fechas seleccionadas")
+            else:
+                form.save()
+                return redirect("/")
+
+        context = {
+            "booking": booking,
+            "form": form,
+        }
+        return render(request, "edit_booking_dates.html", context)
 
 class DashboardView(View):
     def get(self, request):
