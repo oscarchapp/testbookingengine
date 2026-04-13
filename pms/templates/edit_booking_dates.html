@@ -1,0 +1,40 @@
+{% extends "main.html"%}
+{% block content %}
+<h1>Editar fechas de reserva</h1>
+{% if error %}
+<div class="alert alert-danger">{{error}}</div>
+{% endif %}
+<form action="" method="post">
+    {% csrf_token%}
+    <div class="row mb-3">
+        <div class="col-md-2">
+            <label class="form-label">Fecha entrada</label>
+        </div>
+        <div class="col-md-4">
+            <input class="form-control" type="date" name="checkin" 
+                value="{{booking.checkin|date:'Y-m-d'}}"
+                min="{% now 'Y-m-d' %}"
+                max="2026-12-31"
+                required>
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-2">
+            <label class="form-label">Fecha salida</label>
+        </div>
+        <div class="col-md-4">
+            <input class="form-control" type="date" name="checkout" 
+                value="{{booking.checkout|date:'Y-m-d'}}"
+                min="{% now 'Y-m-d' %}"
+                max="2026-12-31"
+                required>
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col">
+            <a class="btn btn-outline-primary" href="{% url 'home' %}">Volver</a>
+            <button class="btn btn-primary" type="submit">Guardar</button>
+        </div>
+    </div>
+</form>
+{% endblock content%}

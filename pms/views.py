@@ -246,6 +246,7 @@ class RoomDetailsView(View):
 
 class RoomsView(View):
     def get(self, request):
+        # renders a list of rooms filtered by name if the query param "name_room" is present in the url
         name_room = request.GET.get('name_room', '')
         if name_room:
             rooms = Room.objects.filter(name__icontains=name_room).values("name", "room_type__name", "id")
@@ -255,3 +256,40 @@ class RoomsView(View):
             'rooms': rooms
         }
         return render(request, "rooms.html", context)
+    
+    
+class EditBookingDatesView(View):
+    # renders the booking dates edition form
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        context = {
+            'booking': booking
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    # updates the booking dates
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        checkin = request.POST.get('checkin')
+        checkout = request.POST.get('checkout')
+        
+        # verificar disponibilidad excluyendo la reserva actual
+        has_conflict = Booking.objects.filter(
+            room=booking.room,
+            state="NEW",
+            checkin__lte=checkout,
+            checkout__gte=checkin
+        ).exclude(id=booking.id).exists()
+        
+        if has_conflict:
+            context = {
+                'booking': booking,
+                'error': 'No hay disponibilidad para las fechas seleccionadas'
+            }
+            return render(request, "edit_booking_dates.html", context)
+        
+        booking.checkin = checkin
+        booking.checkout = checkout
+        booking.save()
+        return redirect('/')

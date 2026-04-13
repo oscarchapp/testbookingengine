@@ -42,7 +42,6 @@
                     <i class="bi bi-telephone-fill"></i>
                     <span>{{booking.customer.phone}}</span>
                 </div>
-                
                 <div class="col">
                     <i class="bi bi-box-arrow-right"></i>
                     <span>{{booking.checkout}}</span>
@@ -56,7 +55,6 @@
                 <div class="col"></div>
                 <div class="col"></div>
             </div>
-            
             <div class="row">
                 <div class="col">
                     <span>Total estadía: €{{booking.total}}</span>
@@ -64,21 +62,17 @@
             </div>
             <div class="row">
                 <div class="col">
-
-                    <a href="{% url 'edit_booking' pk=booking.id%} " >Editar datos de contacto</a>
+                    <a href="{% url 'edit_booking' pk=booking.id%} ">Editar datos de contacto</a>
                 </div>
                 <div class="col">
-
+                    <a href="{% url 'edit_booking_dates' pk=booking.id %}">Editar fechas</a>
                 </div>
                 <div class="col">
-
                     {% if booking.state != "DEL" %}
-                    <a href="{% url 'delete_booking' pk=booking.id%} " >Cancelar reserva</a>
+                    <a href="{% url 'delete_booking' pk=booking.id%} ">Cancelar reserva</a>
                     {% endif %}
                 </div>
-
             </div>
-
         </div>
         {% endfor %}
     </div>
