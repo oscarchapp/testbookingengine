@@ -1,2 +1,6 @@
 */__pycache__/**
 .idea/
+*.pyc
+db.sqlite3
+staticfiles/
+.env

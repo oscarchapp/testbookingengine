@@ -208,13 +208,21 @@ class DashboardView(View):
                     .exclude(state="DEL")
                     .aggregate(Sum('total'))
                     )
+        
+        reservas_confirmadas = Booking.objects.filter(state="NEW").count()
+        total_habitaciones = Room.objects.count()
+        if total_habitaciones > 0:
+            porcentaje_ocupacion = round((reservas_confirmadas / total_habitaciones) * 100, 2)
+        else:
+            porcentaje_ocupacion = 0
 
         # preparing context data
         dashboard = {
             'new_bookings': new_bookings,
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
-            'invoiced': invoiced
+            'invoiced': invoiced,
+            'porcentaje_ocupacion': porcentaje_ocupacion
 
         }
 
@@ -238,8 +246,11 @@ class RoomDetailsView(View):
 
 class RoomsView(View):
     def get(self, request):
-        # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        name_room = request.GET.get('name_room', '')
+        if name_room:
+            rooms = Room.objects.filter(name__icontains=name_room).values("name", "room_type__name", "id")
+        else:
+            rooms = Room.objects.all().values("name", "room_type__name", "id")
         context = {
             'rooms': rooms
         }
