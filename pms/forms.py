@@ -63,9 +63,9 @@ class BookingDatesForm(forms.ModelForm):
         fields = ["checkin", "checkout"]
 
     ''' 
-        Receives the check-in and check-out dates for a booking.
-       Checks that the selected date range is valid.
-       Returns cleaned data when the form is valid, or errors if validation fails.
+    Receives the check-in and check-out dates for a booking.
+    Checks that the selected date range is valid.
+    Returns cleaned data when the form is valid, or errors if validation fails.
     '''
     def clean(self):
         cleaned_data = super().clean()
