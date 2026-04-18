@@ -70,3 +70,74 @@ class DashboardViewTests(TestCase):
 		self.assertIn("occupancy_percentage", response.context["dashboard"])
 		self.assertEqual(response.context["dashboard"]["occupancy_percentage"], 50)
 		self.assertContains(response, "% ocupación")
+
+
+@override_settings(STATICFILES_STORAGE="django.contrib.staticfiles.storage.StaticFilesStorage")
+class EditBookingDatesViewTests(TestCase):
+	def setUp(self):
+		self.room_type = Room_type.objects.create(name="Cuadruple", price=50, max_guests=4)
+		self.room = Room.objects.create(room_type=self.room_type, name="Room 3.1", description="Habitación de prueba")
+		self.customer = Customer.objects.create(name="Cliente Test", email="test@example.com", phone="600000000")
+		self.today = date.today()
+		self.booking = Booking.objects.create(
+			state=Booking.NEW,
+			checkin=self.today + timedelta(days=10),
+			checkout=self.today + timedelta(days=12),
+			room=self.room,
+			guests=2,
+			customer=self.customer,
+			total=100,
+			code="ABC20001",
+		)
+
+	def test_get_renders_edit_dates_form(self):
+		response = self.client.get(reverse("edit_booking_dates", args=[self.booking.id]))
+
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, "Editar fechas de reserva")
+		self.assertContains(response, "Guardar")
+
+	def test_post_updates_dates_and_total_when_available(self):
+		new_checkin = self.today + timedelta(days=20)
+		new_checkout = self.today + timedelta(days=23)
+
+		response = self.client.post(
+			reverse("edit_booking_dates", args=[self.booking.id]),
+			{
+				"checkin": new_checkin,
+				"checkout": new_checkout,
+			},
+		)
+
+		self.assertEqual(response.status_code, 302)
+		self.assertEqual(response.url, "/")
+		self.booking.refresh_from_db()
+		self.assertEqual(self.booking.checkin, new_checkin)
+		self.assertEqual(self.booking.checkout, new_checkout)
+		self.assertEqual(self.booking.total, 150)
+
+	def test_post_shows_error_when_room_has_no_availability(self):
+		Booking.objects.create(
+			state=Booking.NEW,
+			checkin=self.today + timedelta(days=14),
+			checkout=self.today + timedelta(days=16),
+			room=self.room,
+			guests=2,
+			customer=self.customer,
+			total=100,
+			code="ABC20002",
+		)
+
+		response = self.client.post(
+			reverse("edit_booking_dates", args=[self.booking.id]),
+			{
+				"checkin": self.today + timedelta(days=15),
+				"checkout": self.today + timedelta(days=18),
+			},
+		)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertContains(response, "No hay disponibilidad para las fechas seleccionadas")
+		self.booking.refresh_from_db()
+		self.assertEqual(self.booking.checkin, self.today + timedelta(days=10))
+		self.assertEqual(self.booking.checkout, self.today + timedelta(days=12))

@@ -1,0 +1,34 @@
+{% extends "main.html"%}
+
+{% block content %}
+<h1>Editar fechas de reserva</h1>
+<p><strong>Reserva:</strong> {{booking.code}} - {{booking.room.name}}</p>
+<form action="" method="post">
+    {% csrf_token%}
+
+    {% if date_form.non_field_errors %}
+    <div class="alert alert-danger">
+        {% for error in date_form.non_field_errors %}
+        <div>{{error}}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for field in date_form %}
+    <div class="row mb-2">
+        <div class="col-md-2">
+            {{field.label_tag}}
+        </div>
+        <div class="col">
+            {{field}}
+            {% if field.errors %}
+            <div class="text-danger small">{{field.errors|join:", "}}</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <a class="btn btn-outline-primary" href="{% url 'home' %}">Volver</a>
+    <button class="btn btn-primary" type="submit">Guardar</button>
+</form>
+{% endblock content%}

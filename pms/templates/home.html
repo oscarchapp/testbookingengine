@@ -8,7 +8,7 @@
     {% else %}
     <h3>Reservas Realizadas</h3>
     {% endif%}
-    
+
     <div class="ps-3">
         {% if bookings|length == 0 %}
         <div class="alert alert-danger">No hay resultados</div>
@@ -42,7 +42,7 @@
                     <i class="bi bi-telephone-fill"></i>
                     <span>{{booking.customer.phone}}</span>
                 </div>
-                
+
                 <div class="col">
                     <i class="bi bi-box-arrow-right"></i>
                     <span>{{booking.checkout}}</span>
@@ -56,7 +56,7 @@
                 <div class="col"></div>
                 <div class="col"></div>
             </div>
-            
+
             <div class="row">
                 <div class="col">
                     <span>Total estadía: €{{booking.total}}</span>
@@ -68,7 +68,9 @@
                     <a href="{% url 'edit_booking' pk=booking.id%} " >Editar datos de contacto</a>
                 </div>
                 <div class="col">
-
+                    {% if booking.state != "DEL" %}
+                    <a href="{% url 'edit_booking_dates' pk=booking.id%} " >Editar fechas</a>
+                    {% endif %}
                 </div>
                 <div class="col">
 

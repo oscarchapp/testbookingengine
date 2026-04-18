@@ -260,3 +260,30 @@ class RoomsView(View):
             'room_filter_form': room_filter_form,
         }
         return render(request, "rooms.html", context)
+
+
+class EditBookingDatesView(View):
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        date_form = BookingDateEditForm(instance=booking, booking=booking)
+        context = {
+            'booking': booking,
+            'date_form': date_form,
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        date_form = BookingDateEditForm(request.POST, instance=booking, booking=booking)
+        if date_form.is_valid():
+            if date_form.has_availability():
+                date_form.save()
+                return redirect("/")
+            date_form.add_error(None, "No hay disponibilidad para las fechas seleccionadas")
+
+        context = {
+            'booking': booking,
+            'date_form': date_form,
+        }
+        return render(request, "edit_booking_dates.html", context)
