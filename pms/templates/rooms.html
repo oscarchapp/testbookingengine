@@ -2,6 +2,21 @@
 
 {% block content %}
 <h1>Habitaciones del hotel</h1>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+        {{room_filter_form.name.label_tag}}
+        {{room_filter_form.name}}
+    </div>
+    <div class="col-md-auto">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+    </div>
+    <div class="col-md-auto">
+        <a href="{% url 'rooms' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+</form>
+{% if rooms|length == 0 %}
+<div class="alert alert-warning">No se encontraron habitaciones para el criterio indicado.</div>
+{% endif %}
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
     <div class="col p-3">
@@ -11,9 +26,9 @@
         <div>
             <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
         </div>
-        
+
     </div>
-    
+
 </div>
 {% endfor %}
 {% endblock content%}

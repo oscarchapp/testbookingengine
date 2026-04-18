@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from django import forms
 from django.forms import ModelForm
 
@@ -18,6 +19,15 @@ class RoomSearchForm(ModelForm):
                 attrs={'type': 'date', 'max': datetime.today().replace(month=12, day=31).strftime('%Y-%m-%d')}),
             'guests': forms.DateInput(attrs={'type': 'number', 'min': 1, 'max': 4}),
         }
+
+
+class RoomFilterForm(forms.Form):
+    name = forms.CharField(
+        label="Nombre de habitación",
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "Ej: Room 1"})
+    )
 
 
 class CustomerForm(ModelForm):

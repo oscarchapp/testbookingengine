@@ -1,5 +1,5 @@
-from django.db.models import F, Q, Count, Sum
-from django.shortcuts import render, redirect
+from django.db.models import Count, F, Q, Sum
+from django.shortcuts import redirect, render
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -176,7 +176,7 @@ class EditBookingView(View):
 
 class DashboardView(View):
     def get(self, request):
-        from datetime import date, time, datetime
+        from datetime import date, datetime, time
         today = date.today()
 
         # get bookings created today
@@ -239,8 +239,17 @@ class RoomDetailsView(View):
 class RoomsView(View):
     def get(self, request):
         # renders a list of rooms
-        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        room_filter_form = RoomFilterForm(request.GET)
+        rooms = Room.objects.all()
+
+        if room_filter_form.is_valid():
+            room_name = room_filter_form.cleaned_data.get("name")
+            if room_name:
+                rooms = rooms.filter(name__icontains=room_name)
+
+        rooms = rooms.values("name", "room_type__name", "id")
         context = {
-            'rooms': rooms
+            'rooms': rooms,
+            'room_filter_form': room_filter_form,
         }
         return render(request, "rooms.html", context)
