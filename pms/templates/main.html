@@ -25,14 +25,15 @@
                      <li class="nav-item">
                         <a class="nav-link" aria-current="page" href="{% url 'home'%}" >Home</a>
                      </li>
-                     <li class="nav-item">
-                        <a class="nav-link active btn btn-primary" href="{% url 'search'%}">Nueva reserva</a>
-                     </li>
+                     
                      <li class="nav-item">
                         <a class="nav-link" href="{% url 'dashboard'%}">Dashboard</a>
                      </li>
                      <li class="nav-item">
                         <a class="nav-link" href="{% url 'rooms'%}">Habitaciones</a>
+                     </li>
+                     <li class="nav-item">
+                        <a class="nav-link active btn btn-primary" href="{% url 'search'%}">Nueva reserva</a>
                      </li>
                   </ul>
                   <form action="{% url 'booking_search'%}" method="GET" class="d-flex">
