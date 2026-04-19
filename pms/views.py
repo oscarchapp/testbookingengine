@@ -50,8 +50,8 @@ class RoomSearchView(View):
             'room_type__max_guests__gte': query['guests']
         }
         exclude = {
-            'booking__checkin__lte': query['checkout'],
-            'booking__checkout__gte': query['checkin'],
+            'booking__checkin__lt': query['checkout'],
+            'booking__checkout__gt': query['checkin'],
             'booking__state__exact': "NEW"
         }
         rooms = (Room.objects
@@ -174,11 +174,53 @@ class EditBookingView(View):
             return redirect("/")
 
 
+class EditBookingDatesView(View):
+    # renders the booking dates edition form
+    def get(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        dates_form = BookingDatesForm(instance=booking)
+        context = {
+            'booking': booking,
+            'dates_form': dates_form
+        }
+        return render(request, "edit_booking_dates.html", context)
+
+    # updates the booking dates with availability validation
+    @method_decorator(ensure_csrf_cookie)
+    def post(self, request, pk):
+        booking = Booking.objects.get(id=pk)
+        dates_form = BookingDatesForm(request.POST, instance=booking)
+        if dates_form.is_valid():
+            new_checkin = dates_form.cleaned_data['checkin']
+            new_checkout = dates_form.cleaned_data['checkout']
+            # Check if the room is available in the new dates
+            # Exclude the current booking from the search
+            # Use strict inequalities: checkout of one reservation and checkin of another on the same day don't conflict
+            conflicting_bookings = (Booking.objects
+                                  .filter(room=booking.room)
+                                  .exclude(id=booking.id)
+                                  .filter(checkin__lt=new_checkout,
+                                         checkout__gt=new_checkin,
+                                         state="NEW"))
+            
+            if conflicting_bookings.exists():
+                # Room is not available
+                dates_form.add_error(None, "No hay disponibilidad para las fechas seleccionadas")
+                context = {
+                    'booking': booking,
+                    'dates_form': dates_form
+                }
+                return render(request, "edit_booking_dates.html", context)
+            else:
+                # Room is available, update the booking
+                dates_form.save()
+                return redirect("/")
+
+
 class DashboardView(View):
     def get(self, request):
         from datetime import date, time, datetime
         today = date.today()
-
         # get bookings created today
         today_min = datetime.combine(today, time.min)
         today_max = datetime.combine(today, time.max)
@@ -219,8 +261,9 @@ class DashboardView(View):
             'incoming_guests': incoming,
             'outcoming_guests': outcoming,
             'invoiced': invoiced,
-            'ocuppation_percentage': ocuppation_percentage
-
+            'ocuppation_percentage': ocuppation_percentage,
+            'total_rooms': total_rooms,
+            'confirmed_bookings': confirmed_bookings
         }
 
         context = {
