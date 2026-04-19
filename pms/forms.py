@@ -6,6 +6,7 @@ from .models import Booking, Customer
 
 
 class RoomSearchForm(ModelForm):
+    name = forms.CharField(required=False, label="Buscar habitación") 
     class Meta:
         model = Booking
         fields = ['checkin', 'checkout', 'guests']

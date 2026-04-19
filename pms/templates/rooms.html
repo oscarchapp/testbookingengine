@@ -1,19 +1,48 @@
-{% extends "main.html"%}
-
-{% block content %}
+{% extends "main.html"%} {% block content %}
 <h1>Habitaciones del hotel</h1>
+<div class="card p-3 mb-3">
+  <form method="post" action="" id="search-form">
+    {% csrf_token %}
+    <div class="row g-2 align-items-end">
+      <div class="col-auto">
+        {{ form.name.label_tag }}
+        <input
+          type="text"
+          name="name"
+          id="search-input"
+          value="{{ search_name }}"
+          placeholder="Buscar habitación..."
+        />
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-primary" type="submit">Buscar</button>
+        <button
+          class="btn btn-secondary"
+          id="clear_button"
+          type="button"
+          onclick="clearSearch()"
+        >
+          Limpiar
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
 {% for room in rooms%}
 <div class="row card mt-3 mb-3 hover-card bg-tr-250">
-    <div class="col p-3">
-        <div class="">
-            {{room.name}} ({{room.room_type__name}})
-        </div>
-        <div>
-            <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
-        </div>
-        
+  <div class="col p-3">
+    <div class="">{{room.name}} ({{room.room_type__name}})</div>
+    <div>
+      <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
     </div>
-    
+  </div>
 </div>
 {% endfor %}
+<script>
+  function clearSearch() {
+    document.getElementById("search-input").value = "";
+    document.getElementById("search-form").submit();
+  }
+</script>
 {% endblock content%}

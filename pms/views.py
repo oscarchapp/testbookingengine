@@ -244,3 +244,18 @@ class RoomsView(View):
             'rooms': rooms
         }
         return render(request, "rooms.html", context)
+    def post(self, request):
+        # search rooms by name
+        form = RoomSearchForm()
+        rooms = Room.objects.all().values("name", "room_type__name", "id")
+        
+        name = request.POST.get('name', '').strip()
+        if name:
+            rooms = rooms.filter(name__icontains=name).order_by("room_type__max_guests", "name")
+        
+        context = {
+            'rooms': rooms,
+            'form': form,
+            'search_name': name
+        }
+        return render(request, "rooms.html", context)
