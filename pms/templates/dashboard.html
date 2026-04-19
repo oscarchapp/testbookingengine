@@ -4,6 +4,17 @@
 <h1>Dashboard</h1>
 <div class="card">
     <h5 class="card-header">Hoy</h5>
+    <div class="p-4"> 
+        <div class="w-100 card text-white p-4 card-customization " style="background: linear-gradient(135deg, #158156 0%, #1a9c64 100%);">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="small mb-0">Ocupación de Habitaciones</h5>
+                <h1 class="dashboard-value mb-0">{{dashboard.ocuppation_percentage}}%</h1>
+            </div>
+            <div class="progress" style="height: 10px; background-color: rgba(255,255,255,0.2);">
+                <div class="progress-bar" role="progressbar" style="width: {{dashboard.ocuppation_percentage}}%; background: linear-gradient(90deg, #ff9800 0%, #ffc107 100%);" aria-valuenow="{{dashboard.ocuppation_percentage}}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+     </div>
+    </div>
     <div class="d-flex justify-content-evenly pt-5 pb-5">
         <div class="card text-white p-3 card-customization" style="background-color: #1000ff;">
             <h5 class="small">Reservas hechas</h5>
@@ -23,5 +34,6 @@
             <h1 class="dashboard-value">€ {% if dashboard.invoiced.total__sum == None %}0.00{% endif %} {{dashboard.invoiced.total__sum|floatformat:2}}</h1>
         </div>
     </div>
+   
 </div>
 {% endblock content%}

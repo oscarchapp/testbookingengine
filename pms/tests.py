@@ -1,6 +1,8 @@
 from django.test import TestCase, RequestFactory
+from django.contrib.auth.models import User
 from .forms import RoomSearchForm
-from .models import Room, Room_type
+from .models import Room, Room_type, Booking, Customer
+from datetime import date
 
 
 class RoomSearchFormTest(TestCase):
@@ -73,3 +75,129 @@ class RoomsViewSearchLogicTest(TestCase):
         self.assertIsNotNone(form)
         # Verificar que tiene los campos esperados
         self.assertIn('name', form.fields)
+
+
+class OccupationPercentageTest(TestCase):
+    """Tests para verificar el cálculo del porcentaje de ocupación"""
+    
+    def setUp(self):
+        """Crear datos de prueba"""
+        # Crear tipo de habitación
+        self.room_type = Room_type.objects.create(name='Estándar', price=100, max_guests=2)
+        
+        # Crear 10 habitaciones
+        self.rooms = []
+        for i in range(10):
+            room = Room.objects.create(
+                name=f'Room {i+1}',
+                room_type=self.room_type,
+                description=f'Habitación {i+1}'
+            )
+            self.rooms.append(room)
+        
+        # Crear cliente de prueba
+        self.customer = Customer.objects.create(
+            name='Test Customer',
+            email='test@example.com',
+            phone='123456789'
+        )
+    
+    def test_occupation_percentage_zero_bookings(self):
+        """Verificar que con 0 reservas el porcentaje es 0%"""
+        # No crear reservas
+        confirmed_bookings = Booking.objects.exclude(state="DEL").count()
+        total_rooms = Room.objects.count()
+        ocuppation_percentage = (confirmed_bookings / total_rooms * 100) if total_rooms > 0 else 0
+        ocuppation_percentage = round(ocuppation_percentage, 2)
+        
+        self.assertEqual(confirmed_bookings, 0)
+        self.assertEqual(total_rooms, 10)
+        self.assertEqual(ocuppation_percentage, 0.0)
+    
+    def test_occupation_percentage_half_occupancy(self):
+        """Verificar que con 5 reservas de 10 habitaciones es 50%"""
+        # Crear 5 reservas confirmadas
+        for i in range(5):
+            Booking.objects.create(
+                room=self.rooms[i],
+                customer=self.customer,
+                checkin=date.today(),
+                checkout=date.today(),
+                guests=1,
+                total=100.0,
+                code=f'CODE{i:04d}',
+                state='NEW'  # NEW es confirmada
+            )
+        
+        confirmed_bookings = Booking.objects.exclude(state="DEL").count()
+        total_rooms = Room.objects.count()
+        ocuppation_percentage = (confirmed_bookings / total_rooms * 100) if total_rooms > 0 else 0
+        ocuppation_percentage = round(ocuppation_percentage, 2)
+        
+        self.assertEqual(confirmed_bookings, 5)
+        self.assertEqual(total_rooms, 10)
+        self.assertEqual(ocuppation_percentage, 50.0)
+    
+    def test_occupation_percentage_full_occupancy(self):
+        """Verificar que con todas las habitaciones ocupadas es 100%"""
+        # Crear 10 reservas confirmadas
+        for i in range(10):
+            Booking.objects.create(
+                room=self.rooms[i],
+                customer=self.customer,
+                checkin=date.today(),
+                checkout=date.today(),
+                guests=1,
+                total=100.0,
+                code=f'CODE{i:04d}',
+                state='NEW'  # NEW es confirmada
+            )
+        
+        confirmed_bookings = Booking.objects.exclude(state="DEL").count()
+        total_rooms = Room.objects.count()
+        ocuppation_percentage = (confirmed_bookings / total_rooms * 100) if total_rooms > 0 else 0
+        ocuppation_percentage = round(ocuppation_percentage, 2)
+        
+        self.assertEqual(confirmed_bookings, 10)
+        self.assertEqual(total_rooms, 10)
+        self.assertEqual(ocuppation_percentage, 100.0)
+    
+    def test_occupation_percentage_excludes_deleted_bookings(self):
+        """Verificar que las reservas eliminadas no se cuentan"""
+        # Crear 5 reservas confirmadas
+        for i in range(5):
+            Booking.objects.create(
+                room=self.rooms[i],
+                customer=self.customer,
+                checkin=date.today(),
+                checkout=date.today(),
+                guests=1,
+                total=100.0,
+                code=f'CODE{i:04d}',
+                state='NEW'  # NEW es confirmada
+            )
+        
+        # Crear 3 reservas eliminadas
+        for i in range(5, 8):
+            Booking.objects.create(
+                room=self.rooms[i],
+                customer=self.customer,
+                checkin=date.today(),
+                checkout=date.today(),
+                guests=1,
+                total=100.0,
+                code=f'CODE{i:04d}',
+                state='DEL' 
+            )
+        
+        confirmed_bookings = Booking.objects.exclude(state="DEL").count()
+        total_rooms = Room.objects.count()
+        ocuppation_percentage = (confirmed_bookings / total_rooms * 100) if total_rooms > 0 else 0
+        ocuppation_percentage = round(ocuppation_percentage, 2)
+        
+        # Solo las 5 confirmadas se cuentan, no las 3 eliminadas
+        self.assertEqual(confirmed_bookings, 5)
+        self.assertEqual(total_rooms, 10)
+        self.assertEqual(ocuppation_percentage, 50.0)
+    
+
