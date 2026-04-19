@@ -29,20 +29,31 @@
   </form>
 </div>
 
+<div style="max-height: calc(100vh - 300px); overflow-y: auto; padding-right: 10px;">
 {% for room in rooms%}
-<div class="row card mt-3 mb-3 hover-card bg-tr-250">
-  <div class="col p-3">
-    <div class="">{{room.name}} ({{room.room_type__name}})</div>
+<div class="card mt-2 mb-2" style="border: 1px solid #ddd; transition: all 0.3s ease; cursor: pointer;">
+  <div class="card-body p-3" style="display: flex; justify-content: space-between; align-items: center;">
     <div>
-      <a href="{% url 'room_details' pk=room.id%}">Ver detalles</a>
+      <h6 class="mb-1" style="font-weight: 600; color: #333;">{{room.name}}</h6>
+      <p class="mb-0" style="font-size: 0.9rem; color: #666;">{{room.room_type__name}}</p>
+    </div>
+    <div>
+      <a href="{% url 'room_details' pk=room.id%}" class="btn btn-sm btn-outline-primary">Ver detalles</a>
     </div>
   </div>
 </div>
 {% endfor %}
+</div>
+<style>
+  .card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border-color: #007bff !important;
+  }
+</style>
 <script>
   function clearSearch() {
     document.getElementById("search-input").value = "";
     document.getElementById("search-form").submit();
   }
-</script>
+</>
 {% endblock content%}
